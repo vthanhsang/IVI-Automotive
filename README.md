@@ -16,8 +16,7 @@ Xây dựng một mô hình hệ thống điện tử ô tô thu nhỏ, trong đ
     cảm ứng.
 -   AI được tích hợp để tạo trợ lý thông minh/điều khiển bằng giọng nói
     và hỗ trợ diễn giải thông tin xe.
--   2 STM32 đóng vai trò **ECU**.
--   Các ECU giao tiếp qua **CAN Bus**.
+-   2 STM32 đóng vai trò **ECU**. Các ECU giao tiếp qua **CAN Bus**.
 -   Raspberry Pi giao tiếp với ECU thông qua CAN interface.
 -   Raspberry Pi đóng vai trò **Diagnostic Tester/Client** để thực hiện
     chẩn đoán UDS.
@@ -186,8 +185,6 @@ Hiển thị:
 -   Thời gian.
 -   Ngày.
 -   Tình trạng Bluetooth.
--   Media đang phát.
--   Thông tin xe.
 -   Speed.
 -   RPM.
 -   Nhiệt độ.
@@ -245,9 +242,8 @@ Các nhóm:
 
 -   Display.
 -   Audio.
--   Bluetooth.
--   Network.
--   Vehicle.
+-   Language.
+-   System theme.
 -   Diagnostics.
 -   System information.
 
@@ -289,10 +285,6 @@ Loader có thể mang phong cách automotive:
         BLUETOOTH    ✓
         AI           ✓
 ```
-
-Animation đơn giản có thể làm trực tiếp bằng QML.
-
-Animation phức tạp có thể sử dụng Lottie hoặc asset animation.
 
 ------------------------------------------------------------------------
 
@@ -584,7 +576,7 @@ vào một ECU hiện có.
 
 # 13. AUTOSAR Classic
 
-AUTOSAR Classic phù hợp nhất với phía ECU embedded.
+AUTOSAR Classic với phía ECU embedded.
 
 Kiến trúc conceptual:
 
@@ -997,55 +989,7 @@ trúc cuối cùng.
 
 ------------------------------------------------------------------------
 
-# 22. Phần cứng ESP32-S3 khác đã thảo luận
-
-Một board ESP32-S3 có các IC:
-
-``` text
-1. NA2204
-   ADC 24-bit
-   SPI
-
-2. MB85RC256VPNF
-   FRAM 256 Kbit
-   I2C
-
-3. PCF85063TP
-   RTC
-   I2C
-
-4. MP2658GQ
-   Battery Charger
-```
-
-Các IC này phù hợp để nghiên cứu một embedded board/power subsystem
-riêng.
-
-Chúng không bắt buộc cho core IVI/CAN/UDS.
-
-------------------------------------------------------------------------
-
-# 23. Raspberry Pi cooling
-
-Đã xem xét quạt 3010 5V:
-
--   Kích thước khoảng 30×30×10 mm.
--   Điện áp khoảng 5V.
--   Dòng nhỏ.
-
-Quạt có thể được dùng để làm mát Raspberry Pi nếu nhiệt độ khi chạy
-IVI/AI cao.
-
-Đối với quạt nhỏ loại này, cần xác định đúng dòng thực tế của quạt và
-khả năng cấp dòng của nguồn/GPIO trước khi đấu trực tiếp.
-
-Nếu chỉ cần bật/tắt quạt và dòng nằm trong khả năng GPIO/driver phù hợp
-thì có thể điều khiển đơn giản; với tải vượt khả năng GPIO cần
-transistor/MOSFET hoặc driver.
-
-------------------------------------------------------------------------
-
-# 24. Nguồn điện
+# 22. Nguồn điện
 
 Hệ thống prototype có thể có nhiều rail:
 
@@ -1076,7 +1020,7 @@ các prototype nguồn.
 
 ------------------------------------------------------------------------
 
-# 25. Kiến trúc phần mềm hoàn chỉnh
+# 23. Kiến trúc phần mềm hoàn chỉnh
 
 ``` text
 ┌───────────────────────────────────────────────────────┐
@@ -1125,7 +1069,7 @@ các prototype nguồn.
 
 ------------------------------------------------------------------------
 
-# 26. Data flow: vehicle signal
+# 24. Data flow: vehicle signal
 
 Ví dụ Speed:
 
@@ -1159,7 +1103,7 @@ Speed Sensor / Simulation
 
 ------------------------------------------------------------------------
 
-# 27. Data flow: UDS
+# 25. Data flow: UDS
 
 ``` text
 User
@@ -1193,7 +1137,7 @@ QML
 
 ------------------------------------------------------------------------
 
-# 28. Data flow: AI
+# 26. Data flow: AI
 
 ``` text
 Microphone
@@ -1217,7 +1161,7 @@ Tool / Controller
 
 ------------------------------------------------------------------------
 
-# 29. Mục tiêu MVP
+# 27. Mục tiêu MVP
 
 Không nên làm toàn bộ hệ thống ngay lập tức.
 
@@ -1297,7 +1241,7 @@ Không nên làm toàn bộ hệ thống ngay lập tức.
 
 ------------------------------------------------------------------------
 
-# 30. Demo cuối cùng
+# 28. Demo cuối cùng
 
 Một demo tốt có thể diễn ra như sau:
 
@@ -1396,7 +1340,7 @@ sự hoạt động cùng nhau.
 
 ------------------------------------------------------------------------
 
-# 31. Testing
+# 29. Testing
 
 ## CAN testing
 
@@ -1449,7 +1393,7 @@ Kiểm tra:
 
 ------------------------------------------------------------------------
 
-# 32. Những phần không nên trộn với nhau
+# 30. Những phần không nên trộn với nhau
 
 ### Không để QML truy cập CAN trực tiếp
 
@@ -1506,7 +1450,7 @@ Raspberry Pi → IVI → Linux + Qt/QML
 
 ------------------------------------------------------------------------
 
-# 33. Phân chia repository
+# 31. Phân chia repository
 
 Có thể tách thành hai repository chính.
 
@@ -1562,7 +1506,7 @@ automotive-ecu/
 
 ------------------------------------------------------------------------
 
-# 34. Công nghệ dự kiến
+# 32. Công nghệ dự kiến
 
   Thành phần           Công nghệ
   -------------------- --------------------------------------------------
@@ -1586,7 +1530,7 @@ automotive-ecu/
 
 ------------------------------------------------------------------------
 
-# 35. Kết quả mong đợi
+# 33. Kết quả mong đợi
 
 Sau khi hoàn thành, hệ thống có thể:
 
@@ -1609,7 +1553,7 @@ Sau khi hoàn thành, hệ thống có thể:
 
 ------------------------------------------------------------------------
 
-# 36. Ý nghĩa kỹ thuật của đồ án
+# 34. Ý nghĩa kỹ thuật của đồ án
 
 Đồ án kết hợp nhiều tầng kỹ thuật:
 
@@ -1650,7 +1594,7 @@ diagnostic**.
 
 ------------------------------------------------------------------------
 
-# 37. Tóm tắt một câu
+# 35. Tóm tắt một câu
 
 > **Raspberry Pi 4/4B chạy Qt/QML làm trung tâm IVI; STM32 đóng vai trò
 > các ECU; CAN là mạng giao tiếp; UDS cung cấp chức năng chẩn đoán; AI
@@ -1659,7 +1603,7 @@ diagnostic**.
 
 ------------------------------------------------------------------------
 
-# 38. Roadmap đề xuất
+# 36. Roadmap đề xuất
 
 ``` text
                     PROJECT START
@@ -1713,7 +1657,7 @@ diagnostic**.
                     FINAL DEMO
 ```
 
-# 39. Kết luận
+# 37. Kết luận
 
 Hệ thống được định hướng theo mô hình automotive thực tế:
 
