@@ -1,4 +1,5 @@
 import QtQuick 2.12
+import QtGraphicalEffects 1.12
 
 Item {
     id: root
@@ -49,14 +50,35 @@ Item {
                 color: root.currentPage === "home"
                        ? root.color_button_selected
                        : root.color_button
-                Image {
-                    source: "../assets/images/home_icon.svg"
+                Item {
+                    width: 40
+                    height: 40
+
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.top: parent.top
                     anchors.topMargin: 14
-                    width: 40
-                    height: 40
-                    fillMode: Image.PreserveAspectFit
+
+                    Image {
+                        id: homeIcon
+
+                        source: "../assets/images/home_icon.svg"
+
+                        anchors.fill: parent
+
+                        fillMode: Image.PreserveAspectFit
+
+                        visible: false
+                    }
+
+                    ColorOverlay {
+                        anchors.fill: homeIcon
+
+                        source: homeIcon
+
+                        color: root.currentPage === "home"
+                               ? "#FFF"
+                               : "#8A94A6"
+                    }
                 }
                 Text {
                     text: qsTr("Home")
@@ -83,14 +105,34 @@ Item {
                 color: root.currentPage === "music"
                        ? root.color_button_selected
                        : root.color_button
-                Image {
-                    source: "../assets/images/music_icon.svg"
+                Item {
+                    width: 40
+                    height: 40
+
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.top: parent.top
                     anchors.topMargin: 14
-                    width: 40
-                    height: 40
-                    fillMode: Image.PreserveAspectFit
+
+                    Image {
+                        id: musicIcon
+
+                        anchors.fill: parent
+
+                        source: "../assets/images/music_icon.svg"
+                        fillMode: Image.PreserveAspectFit
+
+                        visible: false
+                    }
+
+                    ColorOverlay {
+                        anchors.fill: parent
+
+                        source: musicIcon
+
+                        color: root.currentPage === "music"
+                               ? "#FFFFFF"
+                               : "#8A94A6"
+                    }
                 }
                 Text {
                     text: qsTr("Music")
@@ -118,15 +160,34 @@ Item {
                        ? root.color_button_selected
                        : root.color_button
 
-                Image {
-                    source: "../assets/images/phone_icon.svg"
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.top: parent.top
-                    anchors.topMargin: 14
+                Item {
                     width: 40
                     height: 40
 
-                    fillMode: Image.PreserveAspectFit
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.top: parent.top
+                    anchors.topMargin: 14
+
+                    Image {
+                        id: phoneIcon
+
+                        anchors.fill: parent
+
+                        source: "../assets/images/phone_icon.svg"
+                        fillMode: Image.PreserveAspectFit
+
+                        visible: false
+                    }
+
+                    ColorOverlay {
+                        anchors.fill: parent
+
+                        source: phoneIcon
+
+                        color: root.currentPage === "phone"
+                               ? "#FFFFFF"
+                               : "#8A94A6"
+                    }
                 }
                 Text {
                     text: qsTr("Phone")
@@ -153,14 +214,34 @@ Item {
                 color: root.currentPage === "bluetooth"
                        ? root.color_button_selected
                        : root.color_button
-                Image {
-                    source: "../assets/images/bluetooth_icon.svg"
+                Item {
+                    width: 40
+                    height: 40
+
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.top: parent.top
                     anchors.topMargin: 14
-                    width: 40
-                    height: 40
-                    fillMode: Image.PreserveAspectFit
+
+                    Image {
+                        id: bluetoothIcon
+
+                        anchors.fill: parent
+
+                        source: "../assets/images/bluetooth_icon.svg"
+                        fillMode: Image.PreserveAspectFit
+
+                        visible: false
+                    }
+
+                    ColorOverlay {
+                        anchors.fill: parent
+
+                        source: bluetoothIcon
+
+                        color: root.currentPage === "bluetooth"
+                               ? "#FFFFFF"
+                               : "#8A94A6"
+                    }
                 }
                 Text {
                     text: qsTr("Bluetooth")
@@ -187,14 +268,34 @@ Item {
                 color: root.currentPage === "navigation"
                        ? root.color_button_selected
                        : root.color_button
-                Image {
-                    source: "../assets/images/navigation_icon.svg"
+                Item {
+                    width: 40
+                    height: 40
+
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.top: parent.top
                     anchors.topMargin: 14
-                    width: 40
-                    height: 40
-                    fillMode: Image.PreserveAspectFit
+
+                    Image {
+                        id: navigationIcon
+
+                        anchors.fill: parent
+
+                        source: "../assets/images/navigation_icon.svg"
+                        fillMode: Image.PreserveAspectFit
+
+                        visible: false
+                    }
+
+                    ColorOverlay {
+                        anchors.fill: parent
+
+                        source: navigationIcon
+
+                        color: root.currentPage === "navigation"
+                               ? "#FFFFFF"
+                               : "#8A94A6"
+                    }
                 }
                 Text {
                     text: qsTr("Navigation")
@@ -220,14 +321,34 @@ Item {
                 color: root.currentPage === "settings"
                        ? root.color_button_selected
                        : root.color_button
-                Image {
-                    source: "../assets/images/setting_icon.svg"
+                Item {
+                    width: 40
+                    height: 40
+
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.top: parent.top
                     anchors.topMargin: 14
-                    width: 40
-                    height: 40
-                    fillMode: Image.PreserveAspectFit
+
+                    Image {
+                        id: settingIcon
+
+                        anchors.fill: parent
+
+                        source: "../assets/images/setting_icon.svg"
+                        fillMode: Image.PreserveAspectFit
+
+                        visible: false
+                    }
+
+                    ColorOverlay {
+                        anchors.fill: parent
+
+                        source: settingIcon
+
+                        color: root.currentPage === "settings"
+                               ? "#FFFFFF"
+                               : "#8A94A6"
+                    }
                 }
                 Text {
                     text: qsTr("Settings")

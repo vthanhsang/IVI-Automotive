@@ -1,78 +1,79 @@
 import QtQuick 2.12
 import QtQuick.Window 2.12
 import QtQuick.Controls 2.12
+
 import "components"
+
 Window {
     visible: true
 
     width: 1024
     height: 600
 
-    title: "Automotive IVI"
+    title: "IVI Screen"
 
+    // PAGE AREA
 
-    Row {
-        anchors.fill: parent
+    Loader {
+        id: pageLoader
 
-        // LEFT NAVIGATION
-        SideNavigation {
-            id: sideNavigation
+        x: 96
+        y: 0
 
-            width: 96
-            height: parent.height
+        width: parent.width - 96
+        height: parent.height
 
-            // Nhận signal từ SideNavigation
-            onPageSelected: function(page) {
+        source: Qt.resolvedUrl("pages/HomePage.qml")
 
-                if (page === "home") {
-                    stackView.replace(
-                        Qt.resolvedUrl("pages/HomePage.qml")
-                    )
-                }
-                else if (page === "music") {
-                    stackView.replace(
-                        Qt.resolvedUrl("pages/MusicPage.qml")
-                    )
-                }
-                else if (page === "phone") {
-                    stackView.replace(
-                        Qt.resolvedUrl("pages/PhonePage.qml")
-                    )
-                }
-                else if (page === "bluetooth") {
-                    stackView.replace(
-                        Qt.resolvedUrl("pages/BluetoothPage.qml")
-                    )
-                }
-                else if (page === "navigation") {
-                    stackView.replace(
-                        Qt.resolvedUrl("pages/NavigationPage.qml")
-                    )
-                }
-                else if (page === "settings") {
-                    stackView.replace(
-                        Qt.resolvedUrl("pages/SettingsPage.qml")
-                    )
-                }
+        z: 0
+    }
+
+    // LEFT NAVIGATION
+
+    SideNavigation {
+        id: sideNavigation
+
+        x: 0
+        y: 0
+
+        width: 96
+        height: parent.height
+
+        z: 10
+
+        onPageSelected: function(page) {
+
+            console.log("Selected page:", page)
+
+            if (page === "home") {
+                pageLoader.source =
+                    Qt.resolvedUrl("pages/HomePage.qml")
             }
-        }
 
+            else if (page === "music") {
+                pageLoader.source =
+                    Qt.resolvedUrl("pages/MusicPage.qml")
+            }
 
-        // ============================================
-        // PAGE AREA
-        // ============================================
+            else if (page === "phone") {
+                pageLoader.source =
+                    Qt.resolvedUrl("pages/PhonePage.qml")
+            }
 
-        StackView {
-            id: stackView
+            else if (page === "bluetooth") {
+                pageLoader.source =
+                    Qt.resolvedUrl("pages/BluetoothPage.qml")
+            }
 
-            width: parent.width - sideNavigation.width
-            height: parent.height
+            else if (page === "navigation") {
+                pageLoader.source =
+                    Qt.resolvedUrl("pages/NavigationPage.qml")
+            }
 
-
-            // Page đầu tiên
-            initialItem: Qt.resolvedUrl(
-                "pages/HomePage.qml"
-            )
+            else if (page === "settings") {
+                pageLoader.source =
+                    Qt.resolvedUrl("pages/SettingsPage.qml")
+            }
         }
     }
 }
