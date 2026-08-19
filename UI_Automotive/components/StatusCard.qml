@@ -1,11 +1,7 @@
 import QtQuick 2.12
-
+import theme 1.0
 Item {
     id: statuscard
-
-    property string color_icon: "#10B981"
-    property string color_background: "#0C101B"
-    property string color_text: "#FFFFFF"
 
     property string iconSource: ""
     property string titleText: ""
@@ -20,10 +16,10 @@ Item {
     Rectangle {
         anchors.fill: parent
 
-        color: color_background
+        color: Theme.cardBackground
 
         border.width: 1
-        border.color: "#1C2436"
+        border.color: Theme.cardBorder
 
         radius: 16
     }
@@ -89,7 +85,7 @@ Item {
 
             text: statuscard.titleText
 
-            color: color_text
+            color: Theme.cardTextTitle
 
             font.pixelSize: 12
 
@@ -103,7 +99,7 @@ Item {
 
             text: statuscard.valueText
 
-            color: color_text
+            color: Theme.cardTextValue
 
             font.pixelSize: 16
 

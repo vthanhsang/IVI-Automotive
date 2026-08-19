@@ -1,16 +1,11 @@
 import QtQuick 2.12
 import QtGraphicalEffects 1.12
+import theme 1.0
+
 
 Item {
     id: root
 
-    // =========================
-    // PROPERTIES
-    // =========================
-
-    property string color_nav: "#110E15"
-    property string color_button: "#110E15"
-    property string color_button_selected: "#2F80ED"
     property string color_text: "#FFFFFF"
 
     // Page hiện tại
@@ -25,7 +20,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: root.color_nav
+        color: Theme.navBackground
     }
     // NAVIGATION CONTAINER
 
@@ -48,8 +43,8 @@ Item {
                 height: 87
                 radius: 16
                 color: root.currentPage === "home"
-                       ? root.color_button_selected
-                       : root.color_button
+                       ? Theme.navButtonSelected
+                       : Theme.navButton
                 Item {
                     width: 40
                     height: 40
@@ -82,7 +77,7 @@ Item {
                 }
                 Text {
                     text: qsTr("Home")
-                    color: root.color_text
+                    color: Theme.navText
                     font.pixelSize: 11
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
@@ -103,8 +98,8 @@ Item {
                 radius: 16
 
                 color: root.currentPage === "music"
-                       ? root.color_button_selected
-                       : root.color_button
+                       ? Theme.navButtonSelected
+                       : Theme.navButton
                 Item {
                     width: 40
                     height: 40
@@ -136,7 +131,7 @@ Item {
                 }
                 Text {
                     text: qsTr("Music")
-                    color: root.color_text
+                    color: Theme.navText
                     font.pixelSize: 11
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
@@ -157,8 +152,8 @@ Item {
                 height: 87
                 radius: 16
                 color: root.currentPage === "phone"
-                       ? root.color_button_selected
-                       : root.color_button
+                       ? Theme.navButtonSelected
+                       : Theme.navButton
 
                 Item {
                     width: 40
@@ -191,7 +186,7 @@ Item {
                 }
                 Text {
                     text: qsTr("Phone")
-                    color: root.color_text
+                    color: Theme.navText
                     font.pixelSize: 11
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
@@ -212,8 +207,8 @@ Item {
                 height: 87
                 radius: 16
                 color: root.currentPage === "bluetooth"
-                       ? root.color_button_selected
-                       : root.color_button
+                       ? Theme.navButtonSelected
+                       : Theme.navButton
                 Item {
                     width: 40
                     height: 40
@@ -245,7 +240,7 @@ Item {
                 }
                 Text {
                     text: qsTr("Bluetooth")
-                    color: root.color_text
+                    color: Theme.navText
                     font.pixelSize: 11
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
@@ -266,8 +261,8 @@ Item {
                 height: 87
                 radius: 16
                 color: root.currentPage === "navigation"
-                       ? root.color_button_selected
-                       : root.color_button
+                       ? Theme.navButtonSelected
+                       : Theme.navButton
                 Item {
                     width: 40
                     height: 40
@@ -299,7 +294,7 @@ Item {
                 }
                 Text {
                     text: qsTr("Navigation")
-                    color: root.color_text
+                    color: Theme.navText
                     font.pixelSize: 11
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
@@ -319,8 +314,8 @@ Item {
                 height: 87
                 radius: 16
                 color: root.currentPage === "settings"
-                       ? root.color_button_selected
-                       : root.color_button
+                       ? Theme.navButtonSelected
+                       : Theme.navButton
                 Item {
                     width: 40
                     height: 40
@@ -352,7 +347,7 @@ Item {
                 }
                 Text {
                     text: qsTr("Settings")
-                    color: root.color_text
+                    color: Theme.navText
                     font.pixelSize: 11
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom

@@ -1,6 +1,8 @@
 import QtQuick 2.12
 import "../components"
 import QtGraphicalEffects 1.12
+import theme 1.0
+
 Item {
     id: home
 
@@ -9,7 +11,7 @@ Item {
     //background
     Rectangle {
         anchors.fill: parent
-        color: "#000000"
+        color: Theme.homeBackground
 
         Image {
             anchors.fill: parent
@@ -124,11 +126,11 @@ Item {
         anchors.leftMargin: 32
         Rectangle{
             anchors.fill: parent
-            color: "#0C101B"
+            color: Theme.homePanelBackground
             radius: 18
             opacity: 0.6
             border.width: 1
-            border.color: "#1C2436"
+            border.color: Theme.homePanelBorder
 
         }
         Text {
@@ -140,13 +142,13 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
             anchors.topMargin: 16
-            color: "#FFF"
+            color: Theme.homeTextPrimary
             horizontalAlignment: Text.AlignHCenter
         }
         Text {
             id: textunit
             text: qsTr("KM/H")
-            color: "#8E9AA8"
+            color: Theme.homeTextSecondary
             font.pixelSize: 11
             width: 30
             height: 13
@@ -222,7 +224,7 @@ Item {
                          "hh:mm"
                     )
                     font.pixelSize: 48
-                    color: "#FFF"
+                    color: Theme.homeTextPrimary
                     width: parent.width
                     height: 58
                 }
@@ -233,7 +235,7 @@ Item {
                         "dddd, MMMM d"
                     )
                 font.pixelSize: 14
-                color: "#FFF"
+                color: Theme.homeTextSecondary
                 anchors.bottom: parent.bottom
                 width: time.width
             }
@@ -247,10 +249,10 @@ Item {
             Rectangle{
                 width: 166
                 height: 62
-                color: "#0C101B"
+                color: Theme.homePanelBackground
                 radius: 16
                 border.width: 1
-                border.color: "#1C2436"
+                border.color: Theme.homePanelBorder
             }
             Image {
                 id: forecast_icon
@@ -272,7 +274,7 @@ Item {
                     width: parent.width
                     font.pixelSize: 18
                     height: 22
-                    color: "#FFF"
+                    color: Theme.homeTextPrimary
                 }
                 Text {
                     id: textlocation
@@ -280,7 +282,7 @@ Item {
                     font.pixelSize: 12
                     width: parent.width
                     anchors.top: textweather.bottom
-                    color: "#FFF"
+                    color: Theme.homeTextSecondary
                 }
             }
         }
