@@ -1,6 +1,5 @@
 import QtQuick 2.12
 import "../components"
-import "../animations"
 import QtGraphicalEffects 1.12
 Item {
     id: home
