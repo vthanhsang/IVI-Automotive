@@ -94,7 +94,6 @@ Item {
         width: lineleftinner.width
         height: lineleftinner.height
         source: "../assets/images/home_icon/lane-right-inner.svg"
-//        source: "../assets/images/home_icon/car_icon.svg"
         rotation: -95
         mirror: true
     }
@@ -113,6 +112,82 @@ Item {
         anchors.top: parent.top
         anchors.topMargin: 250
         source: "../assets/images/home_icon/car_icon.png"
+    }
+
+    //kilometer
+    Item {
+        id: kilometer
+        width: 101
+        height: 114
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.left: parent.left
+        anchors.leftMargin: 32
+        Rectangle{
+            anchors.fill: parent
+            color: "#0C101B"
+            radius: 18
+            opacity: 0.6
+            border.width: 1
+            border.color: "#1C2436"
+
+        }
+        Text {
+            id: textkilometer
+            width: 50
+            height: 44
+            text: qsTr("80")
+            font.pixelSize: 36
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.top
+            anchors.topMargin: 16
+            color: "#FFF"
+            horizontalAlignment: Text.AlignHCenter
+        }
+        Text {
+            id: textunit
+            text: qsTr("KM/H")
+            color: "#8E9AA8"
+            font.pixelSize: 11
+            width: 30
+            height: 13
+            anchors.top: textkilometer.bottom
+            anchors.topMargin: 4
+            anchors.horizontalCenter: parent.horizontalCenter
+            horizontalAlignment: Text.AlignHCenter
+        }
+
+        Item {
+            id: textdot
+            width: 53
+            height: 17
+            anchors.top: textunit.bottom
+            anchors.topMargin: 4
+            anchors.horizontalCenter: parent.horizontalCenter
+            Rectangle{
+                id: dot
+                x: 0
+                width: 6
+                height: 6
+                color: "#10B981"
+                radius: 6
+                anchors.verticalCenter: parent.verticalAlignment
+                anchors.top: parent.top
+                anchors.topMargin: 5.5
+
+            }
+            Text {
+                id: textmaxunit
+                text: qsTr("MAX 80")
+                color: "#10B981"
+                font.pixelSize: 13
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.left: dot.right
+                anchors.leftMargin: 4
+
+
+            }
+        }
+
     }
 
     //time and weather
