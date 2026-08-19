@@ -1,5 +1,7 @@
 import QtQuick 2.12
 import "../components"
+import "../animations"
+import QtGraphicalEffects 1.12
 Item {
     id: home
 
@@ -16,15 +18,102 @@ Item {
             fillMode: Image.PreserveAspectCrop
         }
     }
-    //line
+
+    //midline with animation
+    Item {
+        id: roadLine
+
+        width: 2
+        height: 492
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.verticalCenter: parent.verticalCenter
+
+        clip: true
+        Column {
+            id: dashColumn
+            spacing: 20
+            Repeater {
+                model: 14
+
+                Rectangle {
+                    width: 2
+                    height: 25
+                    radius: 1
+                    color: "#00AFC0"
+                }
+            }
+
+            NumberAnimation on y {
+                from: 0
+                to: 45        // đúng bằng 1 chu kỳ (dash 25 + spacing 20)
+                duration: 600 // tốc độ mượt hơn, chỉnh theo ý muốn
+                loops: Animation.Infinite
+                easing.type: Easing.Linear  // Linear là đúng cho chuyển động đều
+            }
+        }
+    }
+    // LEFT OUTER
     Image {
-        id: line1
+        id: lineleft
+        x: 23
+        y: 197
         width: 483
         height: 153
         source: "../assets/images/home_icon/lane-left-icon.svg"
-        rotation: 142
-        x: -50
-        y: 53
+        rotation: 140
+    }
+
+    // LEFT INNER
+    Image {
+        id: lineleftinner
+        x: 152
+        y: 227
+        width: 430
+        height: 93
+        source: "../assets/images/home_icon/lane-right-inner.svg"
+        rotation: 95
+    }
+
+    // RIGHT OUTER
+    Image {
+        id: lineright
+        x: parent.width - lineleft.x - width
+        y: lineleft.y
+        width: lineleft.width
+        height: lineleft.height
+        source: "../assets/images/home_icon/lane-left-icon.svg"
+        rotation: -140
+        mirror: true
+    }
+
+    // RIGHT INNER
+    Image {
+        id: linerightinner
+        x: parent.width - lineleftinner.x - width
+        y: lineleftinner.y
+        width: lineleftinner.width
+        height: lineleftinner.height
+        source: "../assets/images/home_icon/lane-right-inner.svg"
+//        source: "../assets/images/home_icon/car_icon.svg"
+        rotation: -95
+        mirror: true
+    }
+
+    //carsub
+    Image {
+        id: carsub
+        source: "../assets/images/home_icon/carblur_icon.png"
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.top
+        anchors.topMargin: 128
+    }
+    //Car
+    Image{
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.top
+        anchors.topMargin: 250
+        source: "../assets/images/home_icon/car_icon.png"
     }
 
     //time and weather
@@ -135,21 +224,25 @@ Item {
         Row{
             spacing: 12
             StatusCard {
+                id:card1
                 iconSource: "../assets/images/home_icon/battery_icon.svg"
                 titleText: "Battery Level"
                 valueText: "84%"
             }
             StatusCard{
+                id:card2
                 iconSource: "../assets/images/home_icon/range_icon.svg"
                 titleText: "Est. Range"
                 valueText: "380 km"
             }
             StatusCard{
+                id:card3
                 iconSource: "../assets/images/home_icon/lockdoor_icon.svg"
                 titleText: "Vehicle Security"
                 valueText: "Doors Locked"
             }
             StatusCard{
+                id:card4
                 iconSource: "../assets/images/home_icon/climate_icon.svg"
                 titleText: "Climate Control"
                 valueText: "21.5°C Auto"

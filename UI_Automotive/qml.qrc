@@ -9,7 +9,7 @@
         <file>pages/BluetoothPage.qml</file>
         <file>pages/DiagnosticsPage.qml</file>
         <file>pages/SettingsPage.qml</file>
-
+        
         <file>components/SideNavigation.qml</file>
         <file>components/StatusCard.qml</file>
 
@@ -30,8 +30,11 @@
         <file>assets/images/home_icon/glow_background_icon.svg</file>
         <file>assets/images/home_icon/dashed-guide.svg</file>
         <file>assets/images/home_icon/climate_icon.svg</file>
-        <file>assets/images/home_icon/car_icon.svg</file>
-        <file>assets/images/home_icon/carblur_icon.svg</file>
+        <file>assets/images/home_icon/car_icon.png</file>
+        <file>assets/images/home_icon/carblur_icon.png</file>
         <file>assets/images/home_icon/battery_icon.svg</file>
+
+
+
     </qresource>
 </RCC>
