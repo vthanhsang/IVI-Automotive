@@ -1,0 +1,90 @@
+pragma Singleton
+import QtQuick 2.12
+
+QtObject {
+    id: theme
+
+       // THEME MODE
+       property string mode: "dark"
+
+       // Dùng để trigger QML tính lại isDark mỗi phút
+       property int timeTick: 0
+
+       // AUTO THEME
+       readonly property bool autoIsDark: {
+           // dependency để expression được reevaluate
+           timeTick
+           var hour = new Date().getHours()
+
+           // 18:00 -> 05:59 = Dark
+           // 06:00 -> 17:59 = Light
+           return hour >= 18 || hour < 6
+       }
+
+       // FINAL THEME STATE
+       readonly property bool isDark: {
+           if (mode === "dark")
+               return true
+
+           if (mode === "light")
+               return false
+
+           // mode === "auto"
+           return autoIsDark
+       }
+
+       // SET MODE
+       function setMode(newMode) {
+           mode = newMode
+       }
+
+       function toggle() {
+           mode = isDark ? "light" : "dark"
+       }
+
+       // TIMER
+       property Timer autoThemeTimer: Timer {
+           interval: 60000
+           repeat: true
+           running: theme.mode === "auto"
+
+           onTriggered: {
+               theme.timeTick++
+           }
+       }
+
+
+    // ── GLOBAL ─────────────────────────────────────────
+    readonly property string background:       isDark ? "#000000" : "#F3F4F6"
+    readonly property string text_color:              isDark ? "#FFFFFF" : "#000000"
+
+    // ── NAV colors ──────────────────────────────────────
+    readonly property string navBackground:        isDark ? "#110E15" : "#E5E7EB"
+    readonly property string navButton:            isDark ? "#110E15" : "#E5E7EB"
+    readonly property string navButtonSelected:    "#2F80ED"          // giữ nguyên cả 2 theme
+    readonly property string navIcon:              isDark ? "#8A94A6" : "#6B7280"
+    readonly property string navIconSelected:      "#FFFFFF"
+    readonly property string navText:              isDark ? "#FFFFFF" : "#111827"
+
+    // ── CARD colors ─────────────────────────────────────
+    readonly property string cardBackground:       isDark ? "#0C101B" : "#FFFFFF"
+    readonly property string cardBorder:           isDark ? "#1C2436" : "#C9C9C9"
+    readonly property string cardTextTitle:        isDark ? "#8E9AA8" : "#000000"
+    readonly property string cardTextValue:        isDark ? "#FFFFFF" : "#000000"
+
+    // ── HOME page colors ────────────────────────────────
+    readonly property string homePanelBackground:  isDark ? "#0C101B" : "#FFFFFF"
+    readonly property string homePanelBorder:      isDark ? "#1C2436" : "#C9C9C9"
+    readonly property string homeTextPrimary:      isDark ? "#FFFFFF" : "#000000"
+    readonly property string homeTextSecondary:    isDark ? "#8E9AA8" : "#000000"
+    readonly property string homeRoadLine:         "#00AFC0"
+
+    // ── Settings page colors ──────────────────────────────
+    readonly property string card_status_background:       isDark ? "#14111B" : "#FFFFFF"
+    readonly property string card_status_stroke:       isDark ? "#2A2636" : "#E5E7EB"
+    readonly property string button_selected:       "#2F80ED" //both
+    readonly property string button_normal_stroke:       isDark? "#2A2636" : "#E5E7EB"
+    readonly property string button_normal_text:       isDark? "#8A8795" : "#6B7280"
+
+
+}
