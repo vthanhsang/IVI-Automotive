@@ -11,7 +11,7 @@ Item {
     //background
     Rectangle {
         anchors.fill: parent
-        color: Theme.homeBackground
+        color: Theme.background
 
         Image {
             anchors.fill: parent
