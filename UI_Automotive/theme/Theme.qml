@@ -77,7 +77,7 @@ QtObject {
     readonly property string homePanelBorder:      isDark ? "#1C2436" : "#C9C9C9"
     readonly property string homeTextPrimary:      isDark ? "#FFFFFF" : "#000000"
     readonly property string homeTextSecondary:    isDark ? "#8E9AA8" : "#000000"
-    readonly property string homeRoadLine:         "#00AFC0"
+    readonly property string homeRoadLine:         isDark ?  "#00D9F2" : "#000000"
 
     // ── Settings page colors ──────────────────────────────
     readonly property string card_status_background:       isDark ? "#14111B" : "#FFFFFF"
@@ -86,5 +86,46 @@ QtObject {
     readonly property string button_normal_stroke:       isDark? "#2A2636" : "#E5E7EB"
     readonly property string button_normal_text:       isDark? "#8A8795" : "#6B7280"
 
+    // ── Music Card colors ────────────────────────────────
+    //backgroundmainmusic
+    readonly property string backgroundmusic:
+              isDark ? "#121622" : "#FFFFFF"
+    //stroke
+    readonly property string strokemusic:
+                 isDark ? "#1E2538" : "#E5E7EB"
+    //color buttons
+    readonly property string buttonmusic:
+                    isDark ? "#1E2538" : "#F3F4F6"
+    // Card
+    readonly property string musicCardBackground:
+           isDark ? "#1B2234" : "#FFFFFF"
+
+    readonly property string musicCardBorder:
+           isDark ? "#959595" : "#959595"
+
+    // Selected border
+    readonly property string musicCardBorderSelected:
+           "#2F80ED"
+
+    // Song name
+    readonly property string musicCardTitle:
+           isDark ? "#FFFFFF" : "#1A1A2E"
+
+    // Artist
+    readonly property string musicCardArtist:
+           isDark ? "#8A94A6" : "#6B7280"
+
+    // Time
+    readonly property string musicCardTime:
+           isDark ? "#8A94A6" : "#6B7280"
+
+    // Music image
+    readonly property string musicCardImage:
+           "../assets/images/music_icon/music_icon.png"
+
+    readonly property string musicProgressFill: "#2F80ED"
+
+    readonly property string musicProgressTrack:
+           isDark ? "#1E2538" : "#E5E7EB"
 
 }

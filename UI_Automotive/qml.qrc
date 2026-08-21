@@ -12,6 +12,7 @@
             
             <file>components/SideNavigation.qml</file>
             <file>components/StatusCard.qml</file>
+            <file>components/MusicCard.qml</file>
 
             <file>theme/Theme.qml</file>
 
@@ -46,6 +47,18 @@
             <file>assets/images/setting_icon/light_icon.svg</file>
             <file>assets/images/setting_icon/refresh_icon.svg</file>
             <file>assets/images/setting_icon/volumn_right_icon.svg</file>
+
+            <file>assets/images/music_icon/music_icon.png</file>
+            <file>assets/images/music_icon/album_icon.png</file>
+            <file>assets/images/music_icon/forward_icon.svg</file>
+            <file>assets/images/music_icon/more_icon.svg</file>
+            <file>assets/images/music_icon/shuffle_icon.svg</file>
+            <file>assets/images/music_icon/back_icon.svg</file>
+            <file>assets/images/music_icon/heart_icon.svg</file>
+            <file>assets/images/music_icon/Vector_icon.svg</file>
+            <file>assets/images/music_icon/progress_fill_icon.svg</file>
+            <file>assets/images/music_icon/progress_track_icon.svg</file>
+             <file>assets/images/music_icon/pause.svg</file>
 
 
         </qresource>
