@@ -3,7 +3,7 @@ import theme 1.0
 Item {
     id: statuscard
 
-    property string color_icon: "#10B981"
+    property string color_icon: ""
 
     property string iconSource: ""
     property string titleText: ""

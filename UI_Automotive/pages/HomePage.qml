@@ -302,24 +302,28 @@ Item {
             StatusCard {
                 id:card1
                 iconSource: "../assets/images/home_icon/battery_icon.svg"
+                color_icon: "#10B981"
                 titleText: "Battery Level"
                 valueText: "84%"
             }
             StatusCard{
                 id:card2
                 iconSource: "../assets/images/home_icon/range_icon.svg"
+                color_icon: "#00D9F2"
                 titleText: "Est. Range"
                 valueText: "380 km"
             }
             StatusCard{
                 id:card3
                 iconSource: "../assets/images/home_icon/lockdoor_icon.svg"
+                color_icon: "#00D9F2"
                 titleText: "Vehicle Security"
                 valueText: "Doors Locked"
             }
             StatusCard{
                 id:card4
                 iconSource: "../assets/images/home_icon/climate_icon.svg"
+                color_icon: "#00D9F2"
                 titleText: "Climate Control"
                 valueText: "21.5°C Auto"
             }
