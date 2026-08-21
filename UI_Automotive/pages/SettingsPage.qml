@@ -1,6 +1,7 @@
 import QtQuick 2.12
 import theme 1.0
 import QtGraphicalEffects 1.12
+import "../components"
 
 Item {
     id: settings
@@ -335,248 +336,47 @@ Item {
                         }
 
                         //brightness
-                        Item {
-                            id: displaysetting
+                        SettingControlCard {
+                            id: displaySetting
+
                             width: 253
                             height: 181
-                            Rectangle{
-                                anchors.fill: parent
-                                radius: 20
-                                color: Theme.card_status_background
-                                border.width: 1
-                                border.color: Theme.card_status_stroke
+
+                            title: qsTr("Display Settings")
+
+                            mainText: qsTr("Auto Brightness")
+
+                            description: qsTr(
+                                "Adjust brightness based on ambient light"
+                            )
+
+                            sliderText: qsTr("Brightness Level")
+
+                            leftIconSource:
+                                "../assets/images/setting_icon/bright_left_icon.svg"
+
+                            rightIconSource:
+                                "../assets/images/setting_icon/bright_icon.svg"
+
+                            switchVisible: true
+                            switchChecked: true
+
+                            sliderVisible: true
+                            sliderValue: 0.7
+
+                            onSwitchClicked: {
+                                console.log(
+                                    "Auto Brightness:",
+                                    checked
+                                )
                             }
 
-                            Text {
-                                id: textdisplay
-                                text: qsTr("Display Settings")
-                                font.pixelSize: 16
-                                width: 126
-                                height: 19
-                                padding: 20
-                                color: Theme.text_color
+                            onSliderValueChanged: {
+                                console.log(
+                                    "Brightness:",
+                                    sliderValue
+                                )
                             }
-
-                            Item {
-                                id: buttonbright
-
-                                width: 56
-                                height: 29
-
-                                anchors.right: parent.right
-                                anchors.top: parent.top
-
-                                anchors.rightMargin: 20
-                                anchors.topMargin: 15
-
-                                property bool checked: true
-
-                                Rectangle {
-                                    id: switchBackground
-
-                                    anchors.fill: parent
-
-                                    radius: height / 2
-
-                                    color: buttonbright.checked
-                                           ? "#2F80ED"
-                                           : "#2A2636"
-
-                                    border.width: 1
-                                    border.color: buttonbright.checked
-                                                   ? "#2F80ED"
-                                                   : "#3A3548"
-                                }
-
-                                Rectangle {
-                                    id: switchHandle
-
-                                    width: 27
-                                    height: 27
-
-                                    radius: width / 2
-
-                                    y: 1
-
-                                    x: buttonbright.checked
-                                       ? parent.width - width - 1
-                                       : 1
-
-                                    color: "#FFFFFF"
-
-                                    Behavior on x {
-                                        NumberAnimation {
-                                            duration: 150
-                                            easing.type: Easing.OutCubic
-                                        }
-                                    }
-                                }
-
-                                MouseArea {
-                                    anchors.fill: parent
-
-                                    onClicked: {
-                                        buttonbright.checked = !buttonbright.checked
-                                    }
-                                }
-                            }
-
-                            //text
-                            Item {
-                                id: textautobr
-                                width: 213.33
-                                height: 30
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                anchors.top: buttonbright.bottom
-                                anchors.topMargin: 11
-
-                                Text {
-                                    id: texth1
-                                    text: qsTr("Auto Brightness")
-                                    color: Theme.text_color
-                                    width: 100
-                                    height: 16
-                                    font.pixelSize: 13
-
-                                }
-
-                                Text {
-                                    id: texth2
-                                    text: qsTr("Adjust brightness based on ambient light")
-                                    width: 192
-                                    height: 12
-                                    font.pixelSize: 10
-                                    anchors.bottom: parent.bottom
-                                    color: "#8A8795"
-                                }
-                            }
-
-                            //Line
-                            Item {
-                                id: line
-                                width: 213.33
-                                height: 1
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                anchors.top: textautobr.bottom
-                                anchors.topMargin: 16
-
-                                Rectangle{
-                                    anchors.fill: parent
-                                    border.width: 1
-                                    border.color: "#2A2636"
-                                }
-                            }
-
-                            //brightness level
-                            Item {
-                                id: brlv
-                                width: 213.33
-                                height: 44
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                anchors.top: line.bottom
-                                anchors.topMargin: 16
-
-                                Text {
-                                    id: textbrlv
-                                    text: qsTr("Brightness Level")
-                                    font.pixelSize: 13
-                                    color: "#8A8795"
-
-                                }
-                                //slider bar
-                                Item {
-                                    id: slidebar
-                                    width: parent.width
-                                    height: 20
-                                    anchors.bottom: parent.bottom
-
-                                    Image {
-                                        id: minimaldark
-                                        source: "../assets/images/setting_icon/bright_left_icon.svg"
-                                        fillMode: Image.PreserveAspectFit
-                                    }
-                                    Image {
-                                        id: maxdark
-                                        source: "../assets/images/setting_icon/bright_icon.svg"
-                                        fillMode: Image.PreserveAspectFit
-                                        anchors.right: parent.right
-                                    }
-                                    Item {
-                                        id: slide
-
-                                        width: 162
-                                        height: parent.height
-
-                                        anchors.horizontalCenter: parent.horizontalCenter
-
-                                        // Giá trị brightness: 0.0 -> 1.0
-                                        property real value: 0.7
-
-                                        // TRACK
-                                        Rectangle {
-                                            id: track
-                                            width: parent.width
-                                            height: 6
-                                            anchors.verticalCenter: parent.verticalCenter
-                                                color: Theme.brightnessTrack
-                                            radius: height / 2
-                                        }
-
-                                        // BLUE FILL
-                                        Rectangle {
-                                            id: fill
-                                            width: track.width * slide.value
-                                            height: track.height
-                                            anchors.left: track.left
-                                            anchors.verticalCenter: track.verticalCenter
-                                            color: "#2F80ED"
-                                            radius: height / 2
-                                        }
-
-                                        // DOT
-                                        Rectangle {
-                                            id: dot
-                                            width: 20
-                                            height: 20
-                                            radius: width / 2
-                                            anchors.verticalCenter: track.verticalCenter
-                                            x: (track.width - width) * slide.value
-                                            color: "#2F80ED"
-
-                                            Rectangle {
-                                                width: 16
-                                                height: 16
-                                                radius: width / 2
-                                                anchors.centerIn: parent
-                                                color: "#FFFFFF"
-                                            }
-                                        }
-
-                                        // DRAG
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            onPressed: {
-                                                slide.updateValue(mouse.x)
-                                            }
-                                            onPositionChanged: {
-                                                if (pressed)
-                                                    slide.updateValue(mouse.x)
-                                            }
-                                            onReleased: {
-                                                slide.updateValue(mouse.x)
-                                            }
-                                        }
-
-                                        function updateValue(mouseX) {
-                                            var pos = mouseX
-                                            // Giới hạn trong thanh
-                                            pos = Math.max(0, Math.min(track.width, pos))
-                                            slide.value = pos / track.width
-                                        }
-                                    }
-                                }
-                            }
-
                         }
                     }
                 }
@@ -603,20 +403,130 @@ Item {
                                 border.width: 1
                                 border.color: Theme.card_status_stroke
                             }
+
+                            Text {
+                                id: textlangandinput
+                                text: qsTr("Language & Input")
+                                width: 135
+                                height: 19
+                                font.pixelSize: 16
+                                padding: 20
+                                color: Theme.text_color
+                            }
+                            LanguageDropdown {
+                                 id: langDropdown
+
+                                 z: 100
+
+                                 anchors.horizontalCenter: parent.horizontalCenter
+
+                                 anchors.top: textlangandinput.bottom
+                                 anchors.topMargin: 39
+
+                                 onSelectedLanguageChanged: {
+                                     console.log(
+                                         "Language changed to:",
+                                         selectedLanguage
+                                     )
+
+                                     // Sau này gọi i18n ở đây
+                                 }
+                             }
+
+
+                                Item {
+                                    id: languagequick
+
+                                    width: 213.33
+                                    height: 27
+
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    anchors.top: parent.top
+                                    anchors.topMargin: 125
+
+                                    Row {
+                                        anchors.fill: parent
+                                        spacing: 10
+
+                                        Rectangle {
+                                            width: (parent.width - 10) / 2
+                                            height: 27
+                                            color: Theme.languagecolor
+                                            border.width: 1
+                                            border.color: Theme.card_status_stroke
+                                            radius: 8
+
+                                            Text {
+                                                id: textvn
+                                                text: qsTr("Vietnamese")
+                                                color: Theme.text_color
+                                                font.pixelSize: 12
+                                                anchors.centerIn: parent
+                                            }
+                                        }
+
+                                        Rectangle {
+                                            width: (parent.width - 10) / 2
+                                            height: 27
+                                            color: Theme.languagecolor
+                                            border.color: Theme.card_status_stroke
+                                            radius: 8
+
+                                            Text {
+                                                id: texten
+                                                text: qsTr("English")
+                                                color: Theme.text_color
+                                                font.pixelSize: 12
+                                                anchors.centerIn: parent
+                                            }
+                                        }
+                                    }
+
+                            }
+
                         }
 
                         //sound
-                        Item {
-                            id: soundsetting
+                        SettingControlCard {
+                            id: soundSetting
+
                             width: 253
                             height: 181
 
-                            Rectangle{
-                                anchors.fill: parent
-                                radius: 20
-                                color: Theme.card_status_background
-                                border.width: 1
-                                border.color: Theme.card_status_stroke
+                            title: qsTr("Sound Settings")
+
+                            mainText: qsTr("Navigation Voice")
+
+                            description: qsTr(
+                                "Play directional voice instructions during transit"
+                            )
+
+                            sliderText: qsTr("Media Volume")
+
+                            leftIconSource:
+                                "../assets/images/setting_icon/volumn_left_icon.svg"
+
+                            rightIconSource:
+                                "../assets/images/setting_icon/volumn_right_icon.svg"
+
+                            switchVisible: true
+                            switchChecked: false
+
+                            sliderVisible: true
+                            sliderValue: 0.55
+
+                            onSwitchClicked: {
+                                console.log(
+                                    "Navigation Voice:",
+                                    checked
+                                )
+                            }
+
+                            onSliderValueChanged: {
+                                console.log(
+                                    "Media Volume:",
+                                    sliderValue
+                                )
                             }
                         }
 
@@ -635,7 +545,7 @@ Item {
                         //about system
                         Item {
                             id: aboutsystem
-                            width: 253
+                            width: 254
                             height: 264
 
                             Rectangle{
@@ -645,12 +555,171 @@ Item {
                                 border.width: 1
                                 border.color: Theme.card_status_stroke
                             }
+
+                            Text {
+                                id: aboutsys
+                                text: qsTr("About System")
+                                width: 110
+                                height: 19
+                                font.pixelSize: 16
+                                anchors.left: parent.left
+                                anchors.leftMargin: 20
+                                anchors.top: parent.top
+                                anchors.topMargin: 20
+                                color: Theme.text_color
+                            }
+
+                            Rectangle {
+                                id: divider
+
+//                                visible: root.sliderVisible
+
+                                width: 213.33
+                                height: 1
+
+                                anchors.horizontalCenter:
+                                parent.horizontalCenter
+                                anchors.top: aboutsys.bottom
+                                anchors.topMargin: 16
+                                color: Theme.card_status_stroke
+                            }
+
+                            Item {
+                                id: columnctr
+
+                                width: 213.33
+
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                anchors.top: divider.bottom
+                                anchors.topMargin: 16
+
+                                Column {
+                                    id: infoColumn
+
+                                    width: parent.width
+
+                                    spacing: 12
+
+                                    // SOFTWARE VERSION
+
+
+                                    Item {
+                                        id: itemversion
+                                        width: parent.width
+                                        height: 23
+
+                                        Text {
+                                            id: textversion
+                                            text: qsTr("Software Version")
+                                            color: "#8A8795"
+                                            font.pixelSize: 13
+                                            anchors.left: parent.left
+                                            anchors.verticalCenter: parent.verticalCenter
+                                        }
+
+                                        Text {
+                                            id: version
+                                            text: qsTr("v2.4.12-build")
+                                            color: Theme.text_color
+                                            font.pixelSize: 13
+
+                                            anchors.right: parent.right
+                                            anchors.verticalCenter: parent.verticalCenter
+                                        }
+                                    }
+
+                                    Item {
+                                        id: itemhardware
+                                        width: parent.width
+                                        height: 23
+
+                                        Text {
+                                            id: texthardware
+                                            text: qsTr("Hardware ID")
+                                            color: "#8A8795"
+                                            font.pixelSize: 13
+                                            anchors.left: parent.left
+                                            anchors.verticalCenter: parent.verticalCenter
+                                        }
+
+                                        Text {
+                                            id: idhardware
+                                            text: qsTr("OBD-X-9982")
+                                            color: Theme.text_color
+                                            font.pixelSize: 13
+                                            anchors.right: parent.right
+                                            anchors.verticalCenter: parent.verticalCenter
+                                        }
+                                    }
+
+                                    // LAST CHECKED
+
+                                    Item {
+                                        id: itemlastupdate
+                                        width: parent.width
+                                        height: 23
+                                        Text {
+                                            id: textlastupdate
+                                            text: qsTr("Last Checked")
+                                            color: "#8A8795"
+                                            font.pixelSize: 13
+                                            anchors.left: parent.left
+                                            anchors.verticalCenter: parent.verticalCenter
+                                        }
+
+                                        Text {
+                                            id: lastupdate
+                                            text: qsTr("Today, 08:32 AM")
+                                            color: Theme.text_color
+                                            font.pixelSize: 13
+                                            anchors.right: parent.right
+                                            anchors.verticalCenter: parent.verticalCenter
+                                        }
+                                    }
+                                }
+                            }
+
+                            Item{
+                                id:buttoncheck
+                                width: 213
+                                height: 46
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                anchors.bottom: parent.bottom
+                                anchors.bottomMargin: 24
+
+                                Rectangle{
+                                    anchors.fill: parent
+                                    color: "#2F80ED"
+                                    radius: 14
+                                }
+
+                                Image {
+                                    width: 18
+                                    height: 18
+                                    id: iconcheck
+                                    source: "../assets/images/setting_icon/refresh_icon.svg"
+                                    fillMode: Image.PreserveAspectFit
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: 30
+                                }
+
+                                Text {
+                                    id: textcheck
+                                    text: qsTr("Check for Updates")
+                                    anchors.centerIn: parent
+                                    font.pixelSize: 14
+                                    color: "#FFF"
+                                }
+
+                            }
+
                         }
 
                         //specification
                         Item {
                             id: specification
-                            width: 253
+                            width: 253.33
                             height: 88
 
                             Rectangle{
@@ -659,6 +728,55 @@ Item {
                                 color: Theme.card_status_background
                                 border.width: 1
                                 border.color: Theme.card_status_stroke
+                            }
+
+                            Item{
+                                width: 48
+                                height: 48
+                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.left: parent.left
+                                anchors.leftMargin: 20
+                                Rectangle{
+                                    anchors.fill: parent
+                                    radius: 12
+                                    color: Theme.color_cpu
+                                    border.width: 1
+                                    border.color: Theme.card_status_stroke
+                                }
+
+                                Image {
+                                    id: imagecpu
+                                    source: "../assets/images/setting_icon/cpu.svg"
+                                    fillMode: Image.PreserveAspectFit
+                                    anchors.centerIn: parent
+                                }
+
+                            }
+
+                            Item {
+                                id: textt
+                                width: 164
+                                height: 36
+                                anchors.right: parent.right
+                                anchors.rightMargin: 5
+                                anchors.verticalCenter: parent.verticalCenter
+
+                                Text {
+                                    id: textcpu
+                                    text: qsTr("CPU Temp: Normal")
+                                    font.pixelSize: 14
+                                    width: parent.width
+                                    height: 17
+                                    color: Theme.text_color
+                                }
+
+                                Text {
+                                    id: textxx
+                                    text: qsTr("Operating at 42°C (Core 0/1)")
+                                    anchors.bottom: parent.bottom
+                                    font.pixelSize: 12
+                                    color: "#8A8795"
+                                }
                             }
                         }
                        }

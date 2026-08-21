@@ -87,6 +87,10 @@ QtObject {
     readonly property string button_normal_text:       isDark? "#8A8795" : "#6B7280"
     readonly property string brightnessTrack:
            isDark ? "#969696" : "#969696"
+    readonly property string languagecolor:
+              isDark ? "#2F80ED" : "#FFFFFF"
+    readonly property string color_cpu:
+                 isDark ? "#1C1924" : "#FFFFFF"
 
     // ── Music Card colors ────────────────────────────────
     //backgroundmainmusic
