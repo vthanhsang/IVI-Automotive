@@ -77,8 +77,13 @@ Item {
                 }
                 Text {
                     text: qsTr("Home")
-                    color: Theme.navText
+
+                    color: root.currentPage === "home"
+                           ? Theme.navTextSelected
+                           : Theme.navTextUnselected
+
                     font.pixelSize: 11
+
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 9
@@ -131,8 +136,13 @@ Item {
                 }
                 Text {
                     text: qsTr("Music")
-                    color: Theme.navText
+
+                    color: root.currentPage === "music"
+                           ? Theme.navTextSelected
+                           : Theme.navTextUnselected
+
                     font.pixelSize: 11
+
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 9
@@ -186,8 +196,13 @@ Item {
                 }
                 Text {
                     text: qsTr("Phone")
-                    color: Theme.navText
+
+                    color: root.currentPage === "phone"
+                           ? Theme.navTextSelected
+                           : Theme.navTextUnselected
+
                     font.pixelSize: 11
+
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 9
@@ -240,8 +255,13 @@ Item {
                 }
                 Text {
                     text: qsTr("Bluetooth")
-                    color: Theme.navText
+
+                    color: root.currentPage === "bluetooth"
+                           ? Theme.navTextSelected
+                           : Theme.navTextUnselected
+
                     font.pixelSize: 11
+
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 9
@@ -294,8 +314,13 @@ Item {
                 }
                 Text {
                     text: qsTr("Navigation")
-                    color: Theme.navText
+
+                    color: root.currentPage === "navigation"
+                           ? Theme.navTextSelected
+                           : Theme.navTextUnselected
+
                     font.pixelSize: 11
+
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 9
@@ -347,8 +372,13 @@ Item {
                 }
                 Text {
                     text: qsTr("Settings")
-                    color: Theme.navText
+
+                    color: root.currentPage === "settings"
+                           ? Theme.navTextSelected
+                           : Theme.navTextUnselected
+
                     font.pixelSize: 11
+
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 9
