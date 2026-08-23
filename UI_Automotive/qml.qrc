@@ -10,11 +10,13 @@
             <file>pages/DiagnosticsPage.qml</file>
             <file>pages/SettingsPage.qml</file>
             
+            
             <file>components/SideNavigation.qml</file>
             <file>components/StatusCard.qml</file>
             <file>components/MusicCard.qml</file>
             <file>components/LanguageDropdown.qml</file>
             <file>components/SettingControlCard.qml</file>
+            <file>components/BluetoothCard.qml</file>
 
             <file>theme/Theme.qml</file>
 
@@ -62,6 +64,11 @@
             <file>assets/images/music_icon/progress_fill_icon.svg</file>
             <file>assets/images/music_icon/progress_track_icon.svg</file>
             <file>assets/images/music_icon/pause.svg</file>
+
+            <file>assets/images/bluetooth_icon/bluetooth.svg</file>
+            <file>assets/images/bluetooth_icon/check-wrong.svg</file>
+            <file>assets/images/bluetooth_icon/check-success.svg</file>
+            <file>assets/images/bluetooth_icon/Vector.svg</file>
 
 
         </qresource>

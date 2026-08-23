@@ -65,6 +65,8 @@ QtObject {
     readonly property string navIcon:              isDark ? "#8A94A6" : "#6B7280"
     readonly property string navIconSelected:      "#FFFFFF"
     readonly property string navText:              isDark ? "#FFFFFF" : "#111827"
+    readonly property string navTextSelected:      isDark ? "#FFFFFF" : "#FFFFFF"
+    readonly property string navTextUnselected:    isDark ? "#8A94A6" : "#6B7280"
 
     // ── CARD colors ─────────────────────────────────────
     readonly property string cardBackground:       isDark ? "#0C101B" : "#FFFFFF"
@@ -79,6 +81,7 @@ QtObject {
     readonly property string homeTextSecondary:    isDark ? "#8E9AA8" : "#000000"
     readonly property string homeRoadLine:         isDark ?  "#00D9F2" : "#000000"
 
+
     // ── Settings page colors ──────────────────────────────
     readonly property string card_status_background:       isDark ? "#14111B" : "#FFFFFF"
     readonly property string card_status_stroke:       isDark ? "#2A2636" : "#E5E7EB"
@@ -91,6 +94,13 @@ QtObject {
               isDark ? "#2F80ED" : "#FFFFFF"
     readonly property string color_cpu:
                  isDark ? "#1C1924" : "#FFFFFF"
+
+
+    // ── Bluetooth colors ────────────────────────────────
+    readonly property string color_ble_rec:
+                    isDark ? "#1C1924" : "#F3F4F6"
+    readonly property string color_ble_stroke:
+                       isDark ? "#2A2636" : "#E5E7EB"
 
     // ── Music Card colors ────────────────────────────────
     //backgroundmainmusic
