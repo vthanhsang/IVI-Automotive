@@ -155,6 +155,71 @@ Item {
                     }
                 }
             }
+
+
+            // NAVIGATION
+            Rectangle {
+                width: 68
+                height: 87
+                radius: 16
+                color: root.currentPage === "navigation"
+                       ? Theme.navButtonSelected
+                       : Theme.navButton
+                Item {
+                    width: 40
+                    height: 40
+
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.top: parent.top
+                    anchors.topMargin: 14
+
+                    Image {
+                        id: navigationIcon
+
+                        anchors.fill: parent
+
+                        source: "../assets/images/navigation_icon.svg"
+                        fillMode: Image.PreserveAspectFit
+
+                        visible: false
+                    }
+
+                    ColorOverlay {
+                        anchors.fill: parent
+
+                        source: navigationIcon
+
+                        color: root.currentPage === "navigation"
+                               ? "#FFFFFF"
+                               : "#8A94A6"
+                    }
+                }
+                Text {
+                    text: qsTr("Navigation")
+
+                    color: root.currentPage === "navigation"
+                           ? Theme.navTextSelected
+                           : Theme.navTextUnselected
+
+                    font.pixelSize: 11
+
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 9
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: {
+                        root.currentPage = "navigation"
+                        root.pageSelected("navigation")
+                    }
+                }
+            }
+
+
+
+
+
             // PHONE
 
             Rectangle {
@@ -275,64 +340,6 @@ Item {
                 }
             }
 
-            // NAVIGATION
-            Rectangle {
-                width: 68
-                height: 87
-                radius: 16
-                color: root.currentPage === "navigation"
-                       ? Theme.navButtonSelected
-                       : Theme.navButton
-                Item {
-                    width: 40
-                    height: 40
-
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.top: parent.top
-                    anchors.topMargin: 14
-
-                    Image {
-                        id: navigationIcon
-
-                        anchors.fill: parent
-
-                        source: "../assets/images/navigation_icon.svg"
-                        fillMode: Image.PreserveAspectFit
-
-                        visible: false
-                    }
-
-                    ColorOverlay {
-                        anchors.fill: parent
-
-                        source: navigationIcon
-
-                        color: root.currentPage === "navigation"
-                               ? "#FFFFFF"
-                               : "#8A94A6"
-                    }
-                }
-                Text {
-                    text: qsTr("Navigation")
-
-                    color: root.currentPage === "navigation"
-                           ? Theme.navTextSelected
-                           : Theme.navTextUnselected
-
-                    font.pixelSize: 11
-
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 9
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: {
-                        root.currentPage = "navigation"
-                        root.pageSelected("navigation")
-                    }
-                }
-            }
             // SETTINGS
             Rectangle {
                 width: 68
