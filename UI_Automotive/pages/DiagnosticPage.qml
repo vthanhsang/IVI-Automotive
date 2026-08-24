@@ -2,7 +2,11 @@ import QtQuick 2.12
 import theme 1.0
 import "../components"
 Item{
-    id: diagnosticpage
+        id: root
+
+     signal backRequested
+     signal serviceTestRequested
+
     width: 1024
     height: 600
 
@@ -62,6 +66,13 @@ Item{
                     anchors.top: parent.top
                     anchors.topMargin: 8
                 }
+                MouseArea {
+                        anchors.fill: parent
+
+                        onClicked: {
+                            root.backRequested()
+                        }
+                    }
             }
 
             //text
@@ -118,6 +129,14 @@ Item{
                 anchors.right: parent.right
                 anchors.rightMargin: 20
             }
+
+            MouseArea {
+                    anchors.fill: parent
+
+                    onClicked: {
+                        root.serviceTestRequested()
+                    }
+                }
 
         }
     }

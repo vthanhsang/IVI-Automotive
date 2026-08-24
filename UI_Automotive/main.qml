@@ -7,26 +7,12 @@ import "components"
 Window {
     visible: true
 
+    property bool diagnosticMode: false
+
     width: 1024
     height: 600
 
     title: "IVI Screen"
-
-    // PAGE AREA
-
-    Loader {
-        id: pageLoader
-
-        x: 96
-        y: 0
-
-        width: parent.width - 96
-        height: parent.height
-
-        source: Qt.resolvedUrl("pages/HomePage.qml")
-
-        z: 0
-    }
 
     // LEFT NAVIGATION
 
@@ -40,6 +26,7 @@ Window {
         height: parent.height
 
         z: 10
+        visible: !diagnosticMode
 
         onPageSelected: function(page) {
 
@@ -73,6 +60,62 @@ Window {
             else if (page === "settings") {
                 pageLoader.source =
                     Qt.resolvedUrl("pages/SettingsPage.qml")
+            }
+        }
+    }
+    Loader {
+        id: pageLoader
+
+        x: diagnosticMode ? 0 : sideNavigation.width
+        y: 0
+
+        width: diagnosticMode
+               ? parent.width
+               : parent.width - sideNavigation.width
+
+        height: parent.height
+
+        source: Qt.resolvedUrl("pages/HomePage.qml")
+
+        onLoaded: {
+
+            // Diagnostic -> Service Test
+            if (item && item.serviceTestRequested) {
+                item.serviceTestRequested.connect(function() {
+                    pageLoader.source =
+                        Qt.resolvedUrl("pages/ServiceTestPage.qml")
+                })
+            }
+
+            // Diagnostic -> Home
+            if (item && item.backRequested) {
+                item.backRequested.connect(function() {
+                    diagnosticMode = false
+
+                    pageLoader.source =
+                        Qt.resolvedUrl("pages/SettingsPage.qml")
+                })
+            }
+
+            // Settings -> Diagnostic
+            if (item && item.diagnosticRequested) {
+                item.diagnosticRequested.connect(function() {
+                    diagnosticMode = true
+
+                    pageLoader.source =
+                        Qt.resolvedUrl("pages/DiagnosticPage.qml")
+                })
+            }
+
+            if (item && item.backDia) {
+                item.backDia.connect(function() {
+
+                    // ServiceTestPage -> DiagnosticPage
+                    if (diagnosticMode) {
+                        pageLoader.source =
+                            Qt.resolvedUrl("pages/DiagnosticPage.qml")
+                    }
+                })
             }
         }
     }

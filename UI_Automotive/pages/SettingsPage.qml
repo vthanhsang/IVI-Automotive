@@ -8,6 +8,9 @@ Item {
 
     property string signal_status: "#10B981"
 
+    signal diagnosticRequested
+    property int clickCount: 0
+
 
     Rectangle{
         anchors.fill: parent
@@ -548,6 +551,19 @@ Item {
                             width: 254
                             height: 264
 
+                            Timer {
+                                id: diagnosticTimer
+                                interval: 30000
+                                repeat: false
+
+                                onTriggered: {
+                                    clickCount = 0
+                                    console.log("Diagnostic unlock timeout - reset")
+                                }
+                            }
+
+                            property int clickCount: 0
+
                             Rectangle{
                                 anchors.fill: parent
                                 radius: 20
@@ -583,6 +599,8 @@ Item {
                                 anchors.topMargin: 16
                                 color: Theme.card_status_stroke
                             }
+
+
 
                             Item {
                                 id: columnctr
@@ -675,6 +693,38 @@ Item {
                                             anchors.right: parent.right
                                             anchors.verticalCenter: parent.verticalCenter
                                         }
+                                    }
+                                }
+                            }
+
+                            MouseArea {
+                                id: diagnosticClickArea
+
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.top: parent.top
+                                anchors.bottom: buttoncheck.top
+
+                                anchors.bottomMargin: 10
+
+                                onClicked: {
+                                    clickCount++
+
+                                    console.log("Diagnostic click:", clickCount)
+
+                                    // Bắt đầu đếm 30 giây từ lần click đầu tiên
+                                    if (clickCount === 1) {
+                                        diagnosticTimer.start()
+                                    }
+
+                                    // Đủ 10 lần
+                                    if (clickCount >= 10) {
+                                        diagnosticTimer.stop()
+                                        clickCount = 0
+
+                                        console.log("Opening Diagnostic Page")
+
+                                        diagnosticRequested()
                                     }
                                 }
                             }

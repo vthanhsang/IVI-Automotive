@@ -20,6 +20,8 @@
             <file>components/BluetoothCard.qml</file>
             <file>components/VehicleDataCard.qml</file>
             <file>components/DTCItem.qml</file>
+            <file>components/ServiceTestControl.qml</file>
+            <file>components/CANMonitor.qml</file>
 
             <file>theme/Theme.qml</file>
 
