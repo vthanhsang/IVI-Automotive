@@ -7,8 +7,9 @@
             <file>pages/PhonePage.qml</file>
             <file>pages/NavigationPage.qml</file>
             <file>pages/BluetoothPage.qml</file>
-            <file>pages/DiagnosticsPage.qml</file>
             <file>pages/SettingsPage.qml</file>
+            <file>pages/DiagnosticPage.qml</file>
+            <file>pages/ServiceTestPage.qml</file>
             
             
             <file>components/SideNavigation.qml</file>
@@ -17,6 +18,8 @@
             <file>components/LanguageDropdown.qml</file>
             <file>components/SettingControlCard.qml</file>
             <file>components/BluetoothCard.qml</file>
+            <file>components/VehicleDataCard.qml</file>
+            <file>components/DTCItem.qml</file>
 
             <file>theme/Theme.qml</file>
 
@@ -69,6 +72,9 @@
             <file>assets/images/bluetooth_icon/check-wrong.svg</file>
             <file>assets/images/bluetooth_icon/check-success.svg</file>
             <file>assets/images/bluetooth_icon/Vector.svg</file>
+
+            <file>assets/images/diagnostic_icon/back_icon.svg</file>
+            <file>assets/images/diagnostic_icon/arrow_right.svg</file>
 
 
         </qresource>
