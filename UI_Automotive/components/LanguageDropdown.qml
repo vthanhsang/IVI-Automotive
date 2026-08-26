@@ -378,17 +378,4 @@ Item {
 
         color: "#40000000"
     }
-
-    // =========================================================
-    // DEBUG
-    // =========================================================
-
-    onIsOpenChanged: {
-        console.log(
-            "LanguageDropdown:",
-            "isOpen =", isOpen,
-            "height =", height,
-            "count =", languageRepeater.count
-        )
-    }
 }
