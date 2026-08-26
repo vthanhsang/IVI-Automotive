@@ -238,7 +238,8 @@ Item{
                 Text {
                     id: texttime
                     text: qsTr("00:12:34")
-                    anchors.right: parent.right
+                    anchors.left: textsta.right
+                    anchors.leftMargin: 30
                     color: "#FFF"
                     width: 50
                     font.pixelSize: 12

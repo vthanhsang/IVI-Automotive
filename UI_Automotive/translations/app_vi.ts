@@ -40,7 +40,7 @@
     <message>
         <location filename="../pages/DiagnosticPage.qml" line="59"/>
         <source>Back</source>
-        <translation type="unfinished">Quay lại</translation>
+        <translation type="unfinished">Trở lại</translation>
     </message>
     <message>
         <location filename="../pages/DiagnosticPage.qml" line="88"/>
@@ -50,7 +50,7 @@
     <message>
         <location filename="../pages/DiagnosticPage.qml" line="114"/>
         <source>Service test</source>
-        <translation type="unfinished">Kiểm tra hệ thống</translation>
+        <translation type="unfinished">Hệ thống</translation>
     </message>
     <message>
         <location filename="../pages/DiagnosticPage.qml" line="155"/>
@@ -70,7 +70,7 @@
     <message>
         <location filename="../pages/DiagnosticPage.qml" line="228"/>
         <source>Active</source>
-        <translation type="unfinished">Đang hoạt động</translation>
+        <translation type="unfinished">Hoạt động</translation>
     </message>
     <message>
         <location filename="../pages/DiagnosticPage.qml" line="240"/>
@@ -174,7 +174,7 @@
     <message>
         <location filename="../pages/ServiceTestPage.qml" line="60"/>
         <source>Back</source>
-        <translation type="unfinished">Quay lại</translation>
+        <translation type="unfinished">Trở lại</translation>
     </message>
     <message>
         <location filename="../pages/ServiceTestPage.qml" line="89"/>
