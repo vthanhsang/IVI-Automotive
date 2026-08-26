@@ -9,7 +9,11 @@ Item {
     // PROPERTIES
     // =========================================================
 
-    property string selectedLanguage: "English (US)"
+    property string selectedLanguage:
+        languageManager.currentLanguage === "vi"
+            ? "Vietnamese"
+            : "English (US)"
+
     property bool isOpen: false
 
     width: 213
@@ -332,9 +336,7 @@ Item {
                         hoverEnabled: true
 
                         onClicked: {
-
-                            languageDropdown.selectedLanguage =
-                                    modelData.label
+                            languageManager.setLanguage(modelData.code)
 
                             languageDropdown.isOpen = false
 

@@ -6,6 +6,15 @@ import theme 1.0
 Item {
     id: root
 
+    property int languageRevision: 0
+    Connections {
+        target: languageManager
+
+        onLanguageChanged: {
+            languageRevision++
+        }
+    }
+
     property string color_text: "#FFFFFF"
 
     // Page hiện tại
@@ -76,7 +85,10 @@ Item {
                     }
                 }
                 Text {
-                    text: qsTr("Home")
+                    text: {
+                        languageRevision
+                        return qsTr("Home")
+                    }
 
                     color: root.currentPage === "home"
                            ? Theme.navTextSelected
@@ -135,7 +147,10 @@ Item {
                     }
                 }
                 Text {
-                    text: qsTr("Music")
+                    text: {
+                        languageRevision
+                        return qsTr("Music")
+                    }
 
                     color: root.currentPage === "music"
                            ? Theme.navTextSelected
@@ -195,7 +210,10 @@ Item {
                     }
                 }
                 Text {
-                    text: qsTr("Navigation")
+                    text: {
+                        languageRevision
+                        return qsTr("Navigation")
+                    }
 
                     color: root.currentPage === "navigation"
                            ? Theme.navTextSelected
@@ -260,7 +278,10 @@ Item {
                     }
                 }
                 Text {
-                    text: qsTr("Phone")
+                    text: {
+                        languageRevision
+                        return qsTr("Phone")
+                    }
 
                     color: root.currentPage === "phone"
                            ? Theme.navTextSelected
@@ -319,7 +340,10 @@ Item {
                     }
                 }
                 Text {
-                    text: qsTr("Bluetooth")
+                    text: {
+                        languageRevision
+                        return qsTr("Bluetooth")
+                    }
 
                     color: root.currentPage === "bluetooth"
                            ? Theme.navTextSelected
@@ -378,7 +402,10 @@ Item {
                     }
                 }
                 Text {
-                    text: qsTr("Settings")
+                    text: {
+                        languageRevision
+                        return qsTr("Settings")
+                    }
 
                     color: root.currentPage === "settings"
                            ? Theme.navTextSelected

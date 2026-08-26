@@ -1,5 +1,8 @@
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include "languages/LanguageManager.h"
+//#include <qtwebengineglobal.h>
 
 int main(int argc, char *argv[])
 {
@@ -7,12 +10,22 @@ int main(int argc, char *argv[])
 
     QGuiApplication app(argc, argv);
 
+    // Language Manager
+    LanguageManager languageManager;
+
+//    QtWebEngine::initialize();
+
     QQmlApplicationEngine engine;
 
     // Đăng ký Theme.qml là singleton với tên "Theme"
     qmlRegisterSingletonType(
         QUrl(QStringLiteral("qrc:/theme/Theme.qml")),
         "theme", 1, 0, "Theme"
+    );
+
+    engine.rootContext()->setContextProperty(
+        "languageManager",
+        &languageManager
     );
 
     engine.load(QUrl(QStringLiteral("qrc:/main.qml")));

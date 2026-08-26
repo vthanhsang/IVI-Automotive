@@ -6,6 +6,16 @@ import "../components"
 Item {
     id: settings
 
+    property int languageRevision: 0
+    Connections {
+        target: languageManager
+
+        onLanguageChanged: {
+            languageRevision++
+        }
+    }
+
+
     property string signal_status: "#10B981"
 
     signal diagnosticRequested
@@ -33,13 +43,19 @@ Item {
             height: 55
             Text {
                 id: primarytitle
-                text: qsTr("Settings")
+                text: {
+                    languageRevision
+                    return qsTr("Settings")
+                }
                 font.pixelSize: 28
                 color: Theme.text_color
             }
             Text {
                 id: secondtitle
-                text: qsTr("Personalize system preferences and connectivity")
+                text: {
+                    languageRevision
+                    return qsTr("Personalize system preferences and connectivity")
+                }
                 font.pixelSize: 14
                 anchors.bottom: parent.bottom
                 color: Theme.text_color
@@ -73,7 +89,10 @@ Item {
             }
             Text {
                 id: textstatus
-                text: qsTr("System Online")
+                text: {
+                    languageRevision
+                    return qsTr("System Online")
+                }
                 anchors.left: signal.right
                 anchors.leftMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
@@ -119,7 +138,10 @@ Item {
                             }
                             Text {
                                 id: textmode
-                                text: qsTr("System Theme")
+                                text: {
+                                    languageRevision
+                                    return qsTr("System Theme")
+                                }
                                 font.pixelSize: 16
                                 color: Theme.text_color
                                 anchors.left: parent.left
@@ -182,8 +204,10 @@ Item {
 
                                     Text {
                                         id: textdark
-
-                                        text: qsTr("Dark")
+                                        text: {
+                                            languageRevision
+                                            return qsTr("Dark")
+                                        }
 
                                         color: darkButton.selected
                                                ? Theme.button_selected
@@ -247,8 +271,10 @@ Item {
 
                                     Text {
                                         id: textlight
-
-                                        text: qsTr("Light")
+                                        text: {
+                                            languageRevision
+                                            return qsTr("Light")
+                                        }
 
                                         color: lightButton.selected
                                                ? Theme.button_selected
@@ -312,8 +338,10 @@ Item {
                                     }
                                     Text {
                                         id: textauto
-
-                                        text: qsTr("Auto")
+                                        text: {
+                                            languageRevision
+                                            return qsTr("Auto")
+                                        }
 
                                         color: autoButton.selected
                                                ? Theme.button_selected
@@ -345,15 +373,25 @@ Item {
                             width: 253
                             height: 181
 
-                            title: qsTr("Display Settings")
+                            title: {
+                                languageRevision
+                                return qsTr("Display Settings")
+                            }
 
-                            mainText: qsTr("Auto Brightness")
+                            mainText: {
+                                languageRevision
+                                return qsTr("Auto Brightness")
+                            }
 
-                            description: qsTr(
-                                "Adjust brightness based on ambient light"
-                            )
+                            description: {
+                                languageRevision
+                                return qsTr("Adjust brightness based on ambient light")
+                            }
 
-                            sliderText: qsTr("Brightness Level")
+                            sliderText: {
+                                languageRevision
+                                return qsTr("Brightness Level")
+                            }
 
                             leftIconSource:
                                 "../assets/images/setting_icon/bright_left_icon.svg"
@@ -368,17 +406,11 @@ Item {
                             sliderValue: 0.7
 
                             onSwitchClicked: {
-                                console.log(
-                                    "Auto Brightness:",
-                                    checked
-                                )
+                                console.log("Auto Brightness:", checked)
                             }
 
                             onSliderValueChanged: {
-                                console.log(
-                                    "Brightness:",
-                                    sliderValue
-                                )
+                                console.log("Brightness:", sliderValue)
                             }
                         }
                     }
@@ -409,7 +441,10 @@ Item {
 
                             Text {
                                 id: textlangandinput
-                                text: qsTr("Language & Input")
+                                text: {
+                                    languageRevision
+                                    return qsTr("Language & Input")
+                                }
                                 width: 135
                                 height: 19
                                 font.pixelSize: 16
@@ -461,7 +496,10 @@ Item {
 
                                             Text {
                                                 id: textvn
-                                                text: qsTr("Vietnamese")
+                                                text: {
+                                                    languageRevision
+                                                    return qsTr("Vietnamese")
+                                                }
                                                 color: Theme.text_color
                                                 font.pixelSize: 12
                                                 anchors.centerIn: parent
@@ -477,7 +515,10 @@ Item {
 
                                             Text {
                                                 id: texten
-                                                text: qsTr("English")
+                                                text: {
+                                                    languageRevision
+                                                    return qsTr("English")
+                                                }
                                                 color: Theme.text_color
                                                 font.pixelSize: 12
                                                 anchors.centerIn: parent
@@ -495,16 +536,26 @@ Item {
 
                             width: 253
                             height: 181
+                            title: {
+                                languageRevision
+                                return qsTr("Sound Settings")
+                            }
 
-                            title: qsTr("Sound Settings")
+                            mainText: {
+                                languageRevision
+                                return qsTr("Navigation Voice")
+                            }
 
-                            mainText: qsTr("Navigation Voice")
-
-                            description: qsTr(
-                                "Play directional voice instructions during transit"
-                            )
-
-                            sliderText: qsTr("Media Volume")
+                            description: {
+                                languageRevision
+                                return qsTr(
+                                    "Play directional voice instructions during travel"
+                                )
+                            }
+                            sliderText: {
+                                languageRevision
+                                return qsTr("Media Volume")
+                            }
 
                             leftIconSource:
                                 "../assets/images/setting_icon/volumn_left_icon.svg"
@@ -574,7 +625,10 @@ Item {
 
                             Text {
                                 id: aboutsys
-                                text: qsTr("About System")
+                                text: {
+                                    languageRevision
+                                    return qsTr("About System")
+                                }
                                 width: 110
                                 height: 19
                                 font.pixelSize: 16
@@ -628,7 +682,10 @@ Item {
 
                                         Text {
                                             id: textversion
-                                            text: qsTr("Software Version")
+                                            text: {
+                                                languageRevision
+                                                return qsTr("Software Version")
+                                            }
                                             color: "#8A8795"
                                             font.pixelSize: 13
                                             anchors.left: parent.left
@@ -653,7 +710,10 @@ Item {
 
                                         Text {
                                             id: texthardware
-                                            text: qsTr("Hardware ID")
+                                            text: {
+                                                languageRevision
+                                                return qsTr("Hardware ID")
+                                            }
                                             color: "#8A8795"
                                             font.pixelSize: 13
                                             anchors.left: parent.left
@@ -678,7 +738,10 @@ Item {
                                         height: 23
                                         Text {
                                             id: textlastupdate
-                                            text: qsTr("Last Checked")
+                                            text: {
+                                                languageRevision
+                                                return qsTr("Last Checked")
+                                            }
                                             color: "#8A8795"
                                             font.pixelSize: 13
                                             anchors.left: parent.left
@@ -756,7 +819,10 @@ Item {
 
                                 Text {
                                     id: textcheck
-                                    text: qsTr("Check for Updates")
+                                    text: {
+                                        languageRevision
+                                        return qsTr("Check for Updates")
+                                    }
                                     anchors.centerIn: parent
                                     font.pixelSize: 14
                                     color: "#FFF"

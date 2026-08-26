@@ -83,7 +83,7 @@ Item{
                 id: title
                 width: parent.width
                 height: 34
-                text: qsTr("Sensor Monitoring System")
+                text: qsTr("Bluetooth Monitoring System")
                 font.pixelSize: 24
                 color: Theme.text_color
                 horizontalAlignment: Text.AlignHCenter
@@ -91,7 +91,7 @@ Item{
 
             Text {
                 id: subt
-                text: qsTr("Select a device to monitor live diagnostics and status")
+                text: qsTr("Select a device to connect")
                 width: parent.width
                 height: 15
                 font.pixelSize: 12
