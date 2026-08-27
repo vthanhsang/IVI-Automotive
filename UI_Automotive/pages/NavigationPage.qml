@@ -9,7 +9,7 @@ Item {
     anchors.fill: parent
 
     // ── Properties ────────────────────────────────────────
-    property var currentPos: QtPositioning.coordinate(16.0544, 108.2022) // Đà Nẵng
+    property var currentPos: QtPositioning.coordinate(16.02792, 108.2382) // Đà Nẵng
     property var destPos: QtPositioning.coordinate(0, 0)
     property bool hasRoute: false
     property bool isNavigating: false
@@ -45,21 +45,22 @@ Item {
         }
 
         onStatusChanged: {
-            if (status === RouteModel.Ready && count > 0) {
-                var route = get(0)
-
-                navPage.hasRoute = true
-                navPage.distanceText = formatDistance(route.distance)
-                navPage.timeText = formatTime(route.travelTime)
-
-                // Fit map để thấy cả route
-                map.fitViewportToMapItems()
-
-            } else if (status === RouteModel.Error) {
-                statusText.text = "Route error: " + errorString
-                statusText.visible = true
+                if (status === RouteModel.Loading) {
+                    // Ẩn route cũ ngay khi đang tính route mới
+                    navPage.hasRoute = false
+                }
+                else if (status === RouteModel.Ready && count > 0) {
+                    var route = get(0)
+                    navPage.hasRoute     = true
+                    navPage.distanceText = formatDistance(route.distance)
+                    navPage.timeText     = formatTime(route.travelTime)
+                    map.fitViewportToMapItems()
+                }
+                else if (status === RouteModel.Error) {
+                    statusText.text    = "Route error: " + errorString
+                    statusText.visible = true
+                }
             }
-        }
     }
 
     // ── MAP ───────────────────────────────────────────────
@@ -864,7 +865,7 @@ Item {
 
         // Dùng HTTP theo code hiện tại
         var url =
-            "http://nominatim.openstreetmap.org/search" +
+            "https://nominatim.openstreetmap.org/search" +
             "?format=json" +
             "&addressdetails=1" +
             "&limit=5" +
@@ -938,17 +939,22 @@ Item {
     }
 
     function selectDestination(coord, name) {
-        navPage.destPos = coord
+        navPage.destPos  = coord
         navPage.destName = name
-
         searchInput.text = name
 
-        // Build route
-        routeQuery.clearWaypoints()
+        // 1. Ẩn route cũ ngay lập tức
+        navPage.hasRoute = false
 
+        // 2. Reset RouteModel — quan trọng
+        routeModel.reset()
+
+        // 3. Clear và set waypoints mới
+        routeQuery.clearWaypoints()
         routeQuery.addWaypoint(navPage.currentPos)
         routeQuery.addWaypoint(coord)
 
+        // 4. Update
         routeModel.update()
     }
 
