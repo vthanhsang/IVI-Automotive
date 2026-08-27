@@ -138,6 +138,7 @@ Item {
             width: 50
             height: 44
             text: qsTr("80")
+            font.bold: true
             font.pixelSize: 36
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
@@ -223,6 +224,7 @@ Item {
                          time.currentTime,
                          "hh:mm"
                     )
+                    font.bold: true
                     font.pixelSize: 48
                     color: Theme.homeTextPrimary
                     width: parent.width
