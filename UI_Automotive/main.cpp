@@ -3,7 +3,8 @@
 #include <QQmlContext>
 #include "languages/LanguageManager.h"
 #include "theme/ThemeManager.h"
-//#include <qtwebengineglobal.h>
+
+
 
 int main(int argc, char *argv[])
 {
@@ -20,6 +21,7 @@ int main(int argc, char *argv[])
 //    QtWebEngine::initialize();
 
     QQmlApplicationEngine engine;
+
 
     // Đăng ký Theme.qml là singleton với tên "Theme"
     qmlRegisterSingletonType(

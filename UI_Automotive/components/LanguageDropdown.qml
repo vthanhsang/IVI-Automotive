@@ -1,5 +1,5 @@
-import QtQuick 2.12
-import QtGraphicalEffects 1.12
+import QtQuick
+import Qt5Compat.GraphicalEffects
 import theme 1.0
 
 Item {
@@ -18,9 +18,6 @@ Item {
 
     width: 213
 
-    // Header: 44
-    // 2 language: 2 * 44
-    // Bottom padding: 8
     height: isOpen
             ? 44 + languageRepeater.count * 44 + 8
             : 44

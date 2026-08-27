@@ -1,14 +1,12 @@
 import QtQuick 2.12
+import theme 1.0
 
-Rectangle {
-    color: "#18151C"
+Item{
+    id: phonepage
+    anchors.fill: parent
 
-    Text {
-        anchors.centerIn: parent
-
-        text: "PHONE"
-
-        color: "white"
-        font.pixelSize: 40
+    Rectangle{
+        anchors.fill: parent
+        color: Theme.background
     }
 }

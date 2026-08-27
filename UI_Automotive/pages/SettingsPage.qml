@@ -1,6 +1,6 @@
-import QtQuick 2.12
+import QtQuick
 import theme 1.0
-import QtGraphicalEffects 1.12
+import Qt5Compat.GraphicalEffects
 import "../components"
 
 Item {
@@ -10,9 +10,9 @@ Item {
     Connections {
         target: languageManager
 
-        onLanguageChanged: {
-            languageRevision++
-        }
+        function onLanguageChanged() {
+             languageRevision++
+         }
     }
 
 

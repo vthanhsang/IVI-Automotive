@@ -1,5 +1,5 @@
-import QtQuick 2.12
-import QtGraphicalEffects 1.12
+import QtQuick
+import Qt5Compat.GraphicalEffects
 import theme 1.0
 
 
@@ -10,7 +10,7 @@ Item {
     Connections {
         target: languageManager
 
-        onLanguageChanged: {
+        function onLanguageChanged() {
             languageRevision++
         }
     }

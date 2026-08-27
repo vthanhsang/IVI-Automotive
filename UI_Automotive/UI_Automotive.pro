@@ -1,6 +1,6 @@
 QT += quick
 QT += location positioning
-#QT += webengine
+
 CONFIG += c++11
 TRANSLATIONS += \
     translations/app_en.ts \

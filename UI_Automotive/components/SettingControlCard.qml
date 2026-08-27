@@ -1,9 +1,10 @@
-import QtQuick 2.12
-import QtGraphicalEffects 1.12
+import QtQuick
+import Qt5Compat.GraphicalEffects
 import theme 1.0
 
 Item {
     id: root
+
 
     width: 253
     height: 181
@@ -68,7 +69,7 @@ Item {
     Text {
         id: titleText
 
-        text: root.title
+        text:  root.title
 
         color: Theme.text_color
 
