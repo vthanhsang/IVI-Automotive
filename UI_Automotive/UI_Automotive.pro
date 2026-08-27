@@ -19,10 +19,12 @@ DEFINES += QT_DEPRECATED_WARNINGS
 
 SOURCES += \
     main.cpp \
-    languages/LanguageManager.cpp
+    languages/LanguageManager.cpp \
+    theme/ThemeManager.cpp
 
 HEADERS += \
-    languages/LanguageManager.h
+    languages/LanguageManager.h \
+    theme/ThemeManager.h
 
 RESOURCES += qml.qrc
 

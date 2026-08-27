@@ -2,6 +2,7 @@
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include "languages/LanguageManager.h"
+#include "theme/ThemeManager.h"
 //#include <qtwebengineglobal.h>
 
 int main(int argc, char *argv[])
@@ -12,6 +13,9 @@ int main(int argc, char *argv[])
 
     // Language Manager
     LanguageManager languageManager;
+
+    //theme manager
+    ThemeManager themeManager;
 
 //    QtWebEngine::initialize();
 
@@ -26,6 +30,11 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty(
         "languageManager",
         &languageManager
+    );
+
+    engine.rootContext()->setContextProperty(
+        "themeManager",
+        &themeManager
     );
 
     engine.load(QUrl(QStringLiteral("qrc:/main.qml")));

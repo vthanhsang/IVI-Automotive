@@ -5,7 +5,23 @@ QtObject {
     id: theme
 
        // THEME MODE
-       property string mode: "dark"
+        property string mode: "dark"
+
+        Component.onCompleted: {
+            mode = themeManager.mode
+        }
+
+        function setMode(newMode) {
+            if (newMode !== "dark" &&
+                newMode !== "light" &&
+                newMode !== "auto") {
+                return
+            }
+
+            themeManager.setMode(newMode)
+            mode = themeManager.mode
+        }
+
 
        // Dùng để trigger QML tính lại isDark mỗi phút
        property int timeTick: 0
@@ -34,13 +50,10 @@ QtObject {
        }
 
        // SET MODE
-       function setMode(newMode) {
-           mode = newMode
-       }
 
-       function toggle() {
-           mode = isDark ? "light" : "dark"
-       }
+        function toggle() {
+            setMode(isDark ? "light" : "dark")
+        }
 
        // TIMER
        property Timer autoThemeTimer: Timer {
