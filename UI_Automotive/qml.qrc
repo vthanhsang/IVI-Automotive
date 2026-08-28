@@ -87,6 +87,11 @@
             <file>assets/images/diagnostic_icon/back_icon.svg</file>
             <file>assets/images/diagnostic_icon/arrow_right.svg</file>
 
+            <file>assets/images/ai_icon/cloud.svg</file>
+            <file>assets/images/ai_icon/Frame.svg</file>
+            <file>assets/images/ai_icon/music.svg</file>
+            <file>assets/images/ai_icon/navigation.svg</file>
+
 
         </qresource>
     </RCC>
