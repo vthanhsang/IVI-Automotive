@@ -4,7 +4,7 @@
 
             <file>pages/HomePage.qml</file>
             <file>pages/MusicPage.qml</file>
-            <file>pages/PhonePage.qml</file>
+            <file>pages/AiPage.qml</file>
             <file>pages/NavigationPage.qml</file>
             <file>pages/BluetoothPage.qml</file>
             <file>pages/SettingsPage.qml</file>
@@ -25,6 +25,8 @@
             <file>components/ServiceTestControl.qml</file>
             <file>components/CANMonitor.qml</file>
 
+            <file>animations/SplashScreen.qml</file>
+
             <file>theme/Theme.qml</file>
 
             <file>translations/app_en.ts</file>
@@ -34,7 +36,7 @@
 
             <file>assets/images/home_icon.svg</file>
             <file>assets/images/setting_icon.svg</file>
-            <file>assets/images/phone_icon.svg</file>
+            <file>assets/images/bot.svg</file>
             <file>assets/images/navigation_icon.svg</file>
             <file>assets/images/music_icon.svg</file>
             <file>assets/images/bluetooth_icon.svg</file>

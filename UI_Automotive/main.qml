@@ -3,11 +3,31 @@ import QtQuick.Window
 import QtQuick.Controls
 
 import "components"
-
+import "animations"
 Window {
+    id: mainRoot
     visible: true
 
+    // ── State ─────────────────────────────────────────────
+    property bool showSplash:    true
     property bool diagnosticMode: false
+
+    Loader {
+        id: splashLoader
+        anchors.fill: parent
+        source: Qt.resolvedUrl("animations/SplashScreen.qml")
+        visible: mainRoot.showSplash
+        z: 100   // luôn trên cùng
+
+            Connections {
+                target: splashLoader.item
+
+                function onFinished() {
+                    mainRoot.showSplash = false
+                    splashLoader.source = ""
+            }
+        }
+    }
 
     width: 1024
     height: 600
@@ -26,7 +46,7 @@ Window {
         height: parent.height
 
         z: 10
-        visible: !diagnosticMode
+        visible: !mainRoot.showSplash && !mainRoot.diagnosticMode
 
         onPageSelected: function(page) {
 
@@ -42,9 +62,9 @@ Window {
                     Qt.resolvedUrl("pages/MusicPage.qml")
             }
 
-            else if (page === "phone") {
+            else if (page === "ai") {
                 pageLoader.source =
-                    Qt.resolvedUrl("pages/PhonePage.qml")
+                    Qt.resolvedUrl("pages/AiPage.qml")
             }
 
             else if (page === "bluetooth") {
@@ -75,8 +95,8 @@ Window {
 
         height: parent.height
 
-        source: Qt.resolvedUrl("pages/HomePage.qml")
-
+        source: mainRoot.showSplash ? "" : Qt.resolvedUrl("pages/HomePage.qml")
+        visible: !mainRoot.showSplash
         onLoaded: {
 
             // Diagnostic -> Service Test
