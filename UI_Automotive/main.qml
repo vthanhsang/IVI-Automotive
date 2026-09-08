@@ -7,6 +7,7 @@ import "animations"
 Window {
     id: mainRoot
     visible: true
+    visibility: Window.FullScreen
 
     // ── State ─────────────────────────────────────────────
     property bool showSplash:    true
@@ -29,8 +30,8 @@ Window {
         }
     }
 
-    width: 1024
-    height: 600
+    width: Screen.width
+    height: Screen.height
 
     title: "IVI Screen"
 
