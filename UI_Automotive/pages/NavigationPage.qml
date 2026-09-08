@@ -3,7 +3,7 @@ import QtQuick.Controls
 import QtLocation
 import QtPositioning
 import theme
-
+import "../components"
 Item {
     id: navPage
     anchors.fill: parent
@@ -847,6 +847,13 @@ Item {
             }
         }
     }
+    // ── ON-SCREEN KEYBOARD ────────────────────────────────
+    Keyboard {
+        id: onScreenKeyboard
+        targetInput: searchInput
+    }
+
+
 
     // ── FUNCTIONS ─────────────────────────────────────────
 

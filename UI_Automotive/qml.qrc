@@ -24,6 +24,8 @@
             <file>components/DTCItem.qml</file>
             <file>components/ServiceTestControl.qml</file>
             <file>components/CANMonitor.qml</file>
+            <file>components/KeyButton.qml</file>
+            <file>components/Keyboard.qml</file>
 
             <file>animations/SplashScreen.qml</file>
 
