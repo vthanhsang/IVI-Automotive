@@ -244,7 +244,7 @@ Item {
                 width: 68
                 height: 87
                 radius: 16
-                color: root.currentPage === "phone"
+                color: root.currentPage === "ai"
                        ? Theme.navButtonSelected
                        : Theme.navButton
 
@@ -257,11 +257,11 @@ Item {
                     anchors.topMargin: 14
 
                     Image {
-                        id: phoneIcon
+                        id: aiIcon
 
                         anchors.fill: parent
 
-                        source: "../assets/images/phone_icon.svg"
+                        source: "../assets/images/bot.svg"
                         fillMode: Image.PreserveAspectFit
 
                         visible: false
@@ -270,9 +270,9 @@ Item {
                     ColorOverlay {
                         anchors.fill: parent
 
-                        source: phoneIcon
+                        source: aiIcon
 
-                        color: root.currentPage === "phone"
+                        color: root.currentPage === "ai"
                                ? "#FFFFFF"
                                : "#8A94A6"
                     }
@@ -280,10 +280,10 @@ Item {
                 Text {
                     text: {
                         languageRevision
-                        return qsTr("Phone")
+                        return qsTr("AI")
                     }
 
-                    color: root.currentPage === "phone"
+                    color: root.currentPage === "ai"
                            ? Theme.navTextSelected
                            : Theme.navTextUnselected
 
@@ -296,8 +296,8 @@ Item {
                 MouseArea {
                     anchors.fill: parent
                     onClicked: {
-                        root.currentPage = "phone"
-                        root.pageSelected("phone")
+                        root.currentPage = "ai"
+                        root.pageSelected("ai")
                     }
                 }
             }
