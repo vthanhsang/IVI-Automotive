@@ -10,8 +10,6 @@
             <file>pages/SettingsPage.qml</file>
             <file>pages/DiagnosticPage.qml</file>
             <file>pages/ServiceTestPage.qml</file>
-
-            <file>html/map.html</file>
             
             
             <file>components/SideNavigation.qml</file>
