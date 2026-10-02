@@ -411,6 +411,7 @@ Item {
 
                             onSliderValueChanged: {
                                 console.log("Brightness:", sliderValue)
+                                // displayController.setBrightness(sliderValue)
                             }
                         }
                     }
@@ -888,7 +889,8 @@ Item {
 
                                 Text {
                                     id: textxx
-                                    text: qsTr("Operating at 42°C (Core 0/1)")
+                                    text: qsTr("Operating at %1°C")
+                                         .arg(systemMonitor.cpuTemperature.toFixed(1))
                                     anchors.bottom: parent.bottom
                                     font.pixelSize: 12
                                     color: "#8A8795"

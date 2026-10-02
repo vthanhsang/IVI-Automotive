@@ -20,11 +20,15 @@ DEFINES += QT_DEPRECATED_WARNINGS
 SOURCES += \
     main.cpp \
     languages/LanguageManager.cpp \
-    theme/ThemeManager.cpp
+    theme/ThemeManager.cpp \
+    # display/DisplayController.cpp \
+    sysmonitor/SystemMonitor.cpp
 
 HEADERS += \
     languages/LanguageManager.h \
-    theme/ThemeManager.h
+    theme/ThemeManager.h \
+    # display/DisplayController.h \
+    sysmonitor/SystemMonitor.h
 
 RESOURCES += qml.qrc
 

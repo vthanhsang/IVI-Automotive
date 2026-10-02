@@ -3,8 +3,8 @@
 #include <QQmlContext>
 #include "languages/LanguageManager.h"
 #include "theme/ThemeManager.h"
-
-
+// #include "display/DisplayController.h"
+#include "sysmonitor/SystemMonitor.h"
 
 int main(int argc, char *argv[])
 {
@@ -17,6 +17,12 @@ int main(int argc, char *argv[])
 
     //theme manager
     ThemeManager themeManager;
+
+    //backlight
+    // DisplayController displayController;
+
+    //monitor
+    SystemMonitor systemMonitor;
 
 //    QtWebEngine::initialize();
 
@@ -38,6 +44,16 @@ int main(int argc, char *argv[])
         "themeManager",
         &themeManager
     );
+
+    // engine.rootContext()->setContextProperty(
+    //     "displayController",
+    //     &displayController
+    //     );
+
+    engine.rootContext()->setContextProperty(
+        "systemMonitor",
+        &systemMonitor
+        );
 
     engine.load(QUrl(QStringLiteral("qrc:/main.qml")));
     if (engine.rootObjects().isEmpty())
