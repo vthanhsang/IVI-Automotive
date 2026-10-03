@@ -358,7 +358,7 @@ Item {
         Text {
             text: "✕"
             color: "#3a4560"
-            font.pixelSize: 12
+            font.pixelSize: 20
 
             visible: searchInput.text.length > 0
 
@@ -829,10 +829,10 @@ Item {
 
     // ── ZOOM BUTTONS ──────────────────────────────────────
     Column {
-        spacing: 6
+        spacing: 8
 
         anchors.right: parent.right
-        anchors.rightMargin: 16
+        anchors.rightMargin: 20
 
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 20
@@ -841,12 +841,11 @@ Item {
 
         // Zoom in
         Rectangle {
-            width: 36
-            height: 36
-            radius: 8
+            width: 52
+            height: 52
+            radius: 10
 
             color: "#0c0f1a"
-
             border.color: "#1e2535"
             border.width: 1
 
@@ -854,7 +853,7 @@ Item {
                 text: "+"
                 color: "#c8d0de"
 
-                font.pixelSize: 20
+                font.pixelSize: 28
                 font.bold: true
 
                 anchors.centerIn: parent
@@ -872,12 +871,11 @@ Item {
 
         // Zoom out
         Rectangle {
-            width: 36
-            height: 36
-            radius: 8
+            width: 52
+            height: 52
+            radius: 10
 
             color: "#0c0f1a"
-
             border.color: "#1e2535"
             border.width: 1
 
@@ -885,7 +883,7 @@ Item {
                 text: "−"
                 color: "#c8d0de"
 
-                font.pixelSize: 20
+                font.pixelSize: 28
                 font.bold: true
 
                 anchors.centerIn: parent
@@ -901,14 +899,13 @@ Item {
             }
         }
 
-        // Center on current pos
+        // Center on current position
         Rectangle {
-            width: 36
-            height: 36
-            radius: 8
+            width: 52
+            height: 52
+            radius: 10
 
             color: "#0c0f1a"
-
             border.color: "#1e2535"
             border.width: 1
 
@@ -916,7 +913,8 @@ Item {
                 text: "◎"
                 color: "#2F80ED"
 
-                font.pixelSize: 16
+                font.pixelSize: 24
+                font.bold: true
 
                 anchors.centerIn: parent
             }
@@ -931,6 +929,7 @@ Item {
             }
         }
     }
+
     // ── ON-SCREEN KEYBOARD ────────────────────────────────
     Keyboard {
         id: onScreenKeyboard
