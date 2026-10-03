@@ -1,7 +1,8 @@
 QT += quick
 QT += location positioning
+QT += multimedia
 
-CONFIG += c++11
+CONFIG += c++17
 TRANSLATIONS += \
     translations/app_en.ts \
     translations/app_vi.ts
@@ -22,13 +23,15 @@ SOURCES += \
     languages/LanguageManager.cpp \
     theme/ThemeManager.cpp \
     # display/DisplayController.cpp \
-    sysmonitor/SystemMonitor.cpp
+    sysmonitor/SystemMonitor.cpp \
+    controllers/MusicController.cpp
 
 HEADERS += \
     languages/LanguageManager.h \
     theme/ThemeManager.h \
     # display/DisplayController.h \
-    sysmonitor/SystemMonitor.h
+    sysmonitor/SystemMonitor.h \
+    controllers/MusicController.h
 
 RESOURCES += qml.qrc
 

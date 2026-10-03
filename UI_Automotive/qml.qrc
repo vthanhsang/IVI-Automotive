@@ -78,6 +78,7 @@
             <file>assets/images/music_icon/progress_fill_icon.svg</file>
             <file>assets/images/music_icon/progress_track_icon.svg</file>
             <file>assets/images/music_icon/pause.svg</file>
+             <file>assets/images/music_icon/play.svg</file>
 
             <file>assets/images/bluetooth_icon/bluetooth.svg</file>
             <file>assets/images/bluetooth_icon/check-wrong.svg</file>
@@ -91,6 +92,13 @@
             <file>assets/images/ai_icon/Frame.svg</file>
             <file>assets/images/ai_icon/music.svg</file>
             <file>assets/images/ai_icon/navigation.svg</file>
+
+
+            <file>music/Son Tung MTP - Chung Ta Cua Hien Tai.mp3</file>
+            <file>music/Jack97 - Viet Nam Toi.mp3</file>
+            <file>music/Jack97 - Thien ly oi.mp3</file>
+            <file>music/Attack on Titan -  Akuma no Ko.mp3</file>
+            <file>music/MV Dick x PC x Tofu - GHÉ QUA.mp3</file>
 
 
         </qresource>

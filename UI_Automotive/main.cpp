@@ -5,6 +5,7 @@
 #include "theme/ThemeManager.h"
 // #include "display/DisplayController.h"
 #include "sysmonitor/SystemMonitor.h"
+#include "controllers/MusicController.h"
 
 int main(int argc, char *argv[])
 {
@@ -23,6 +24,9 @@ int main(int argc, char *argv[])
 
     //monitor
     SystemMonitor systemMonitor;
+
+    //music
+    MusicController musicController;
 
 //    QtWebEngine::initialize();
 
@@ -54,6 +58,9 @@ int main(int argc, char *argv[])
         "systemMonitor",
         &systemMonitor
         );
+
+     engine.rootContext()->setContextProperty("musicController", &musicController);
+
 
     engine.load(QUrl(QStringLiteral("qrc:/main.qml")));
     if (engine.rootObjects().isEmpty())

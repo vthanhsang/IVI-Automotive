@@ -6,10 +6,17 @@ import Qt5Compat.GraphicalEffects
 Item{
     id: musicpage
 
-    property int currentMusic: -1
-
-
     anchors.fill: parent
+
+    // mm:ss from milliseconds
+    function fmt(ms) {
+        if (!(ms > 0))
+            return "0:00"
+        var s = Math.floor(ms / 1000)
+        var m = Math.floor(s / 60)
+        s = s % 60
+        return m + ":" + (s < 10 ? "0" : "") + s
+    }
 
     Rectangle{
         anchors.fill: parent
@@ -54,20 +61,22 @@ Item{
 
             Text {
                 id: name
-                text: qsTr("Noi Nay Co Anh")
+                text: musicController.currentTitle
                 width: parent.width
                 height: 24
                 horizontalAlignment: Text.AlignHCenter
+                elide: Text.ElideRight
                 font.pointSize: 20
                 color: Theme.text_color
             }
 
             Text {
                 id: nameartist
-                text: qsTr("ST MTP")
+                text: musicController.currentArtist
                 width: parent.width
                 height: 19
                 horizontalAlignment: Text.AlignHCenter
+                elide: Text.ElideRight
                 anchors.bottom: parent.bottom
                 font.pointSize: 16
                 color: "#8A94A6" // light #6B7280
@@ -86,15 +95,24 @@ Item{
             anchors.top: namemusic.bottom
             anchors.topMargin: 28
 
-            // Giá trị progress: 0.0 -> 1.0
-            property real progressValue: 0
+            // 0.0 -> 1.0, driven by the real playback position
+            readonly property real ratio: musicController.duration > 0
+                                          ? Math.min(1, musicController.position / musicController.duration)
+                                          : 0
+
+            // while the finger is on the bar we show the drag position instead
+            property bool dragging: false
+            property real dragRatio: 0
+            readonly property real shownRatio: dragging ? dragRatio : ratio
 
             Text {
                 id: timestart
 
-                text: "0:00"
+                text: musicpage.fmt(progress.dragging
+                                    ? progress.dragRatio * musicController.duration
+                                    : musicController.position)
 
-                width: 27
+                width: 44
                 height: parent.height
 
                 font.pixelSize: 13
@@ -124,7 +142,7 @@ Item{
                 Rectangle {
                     id: progressFill
 
-                    width: progressBar.width * progress.progressValue
+                    width: progressBar.width * progress.shownRatio
                     height: progressBar.height
 
                     radius: height / 2
@@ -133,33 +151,45 @@ Item{
                 }
             }
 
+            // Seek area: taller than the bar so it is easy to hit with a finger
+            MouseArea {
+                anchors.centerIn: progressBar
+                width: progressBar.width
+                height: 44
+                enabled: musicController.duration > 0
+
+                function ratioAt(x) {
+                    return Math.max(0, Math.min(1, x / width))
+                }
+
+                onPressed: function(mouse) {
+                    progress.dragRatio = ratioAt(mouse.x)
+                    progress.dragging = true
+                }
+                onPositionChanged: function(mouse) {
+                    if (pressed)
+                        progress.dragRatio = ratioAt(mouse.x)
+                }
+                onReleased: function(mouse) {
+                    musicController.seek(Math.round(ratioAt(mouse.x) * musicController.duration))
+                    progress.dragging = false
+                }
+                onCanceled: progress.dragging = false
+            }
+
             Text {
                 id: timetotal
 
-                text: "5:21"
+                text: musicpage.fmt(musicController.duration)
 
-                width: 27
+                width: 44
                 height: parent.height
+                horizontalAlignment: Text.AlignRight
 
                 font.pixelSize: 13
                 color: Theme.musicCardTime
 
                 anchors.right: parent.right
-            }
-
-            // Tự chạy từ đầu -> cuối
-            NumberAnimation {
-                id: progressAnimation
-
-                target: progress
-                property: "progressValue"
-
-                from: 0
-                to: 1
-
-                duration: 321000   // 5:21 = 321 giây
-
-                running: true
             }
         }
 
@@ -202,6 +232,12 @@ Item{
 
                         antialiasing: true
                     }
+
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: musicController.hasMusic
+                    onClicked: musicController.previous()
+                }
             }
 
             //play-pause
@@ -215,9 +251,17 @@ Item{
 
                 Image {
                     id: iconplaypause
-                    source: "../assets/images/music_icon/pause.svg"
+                    source: musicController.playing
+                            ? "../assets/images/music_icon/pause.svg"
+                            : "../assets/images/music_icon/play.svg"
                     fillMode: Image.PreserveAspectFit
                     anchors.centerIn: parent
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: musicController.hasMusic
+                    onClicked: musicController.togglePlay()
                 }
             }
             DropShadow {
@@ -267,6 +311,12 @@ Item{
 
                         antialiasing: true
                     }
+
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: musicController.hasMusic
+                    onClicked: musicController.next()
+                }
             }
         }
 
@@ -407,6 +457,75 @@ Item{
             }
         }
 
+        // Volume control
+        Item {
+            id: volumeControl
+            width: 340
+            height: 32
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: extraoptions.bottom
+            anchors.topMargin: 12
+
+            Image {
+                id: volumeLeftIcon
+                width: 20
+                height: 20
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                source: "../assets/images/setting_icon/volumn_left_icon.svg"
+                fillMode: Image.PreserveAspectFit
+            }
+
+            Rectangle {
+                id: volumeTrack
+                width: 285
+                height: 6
+                radius: 3
+
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.verticalCenter: parent.verticalCenter
+
+                color: Theme.musicProgressTrack
+
+                Rectangle {
+                    width: parent.width * musicController.volume
+                    height: parent.height
+                    radius: 3
+                    color: Theme.musicProgressFill
+                }
+            }
+
+            Image {
+                id: volumeRightIcon
+                width: 20
+                height: 20
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                source: "../assets/images/setting_icon/volumn_right_icon.svg"
+                fillMode: Image.PreserveAspectFit
+            }
+
+            MouseArea {
+                anchors.fill: parent
+
+                function setFrom(x) {
+                    // Chỉ tính phần nằm trên volumeTrack
+                    var trackX = x - volumeTrack.x
+                    musicController.volume =
+                            Math.max(0, Math.min(1, trackX / volumeTrack.width))
+                }
+
+                onPressed: function(mouse) {
+                    setFrom(mouse.x)
+                }
+
+                onPositionChanged: function(mouse) {
+                    if (pressed)
+                        setFrom(mouse.x)
+                }
+            }
+        }
+
     }
 
     //playlist
@@ -428,7 +547,7 @@ Item{
 
         Text {
             id: queue
-            text: qsTr("Queue")
+            text: qsTr("Play list")
             width: 80
             height: 24
             anchors.left: parent.left
@@ -438,6 +557,15 @@ Item{
             font.pixelSize: 20
             color: Theme.text_color
         }
+
+        Text {
+            anchors.centerIn: parent
+            visible: !musicController.hasMusic
+            text: qsTr("No music found")
+            font.pixelSize: 18
+            color: "#8A94A6"
+        }
+
         ListView {
             id: musicList
 
@@ -452,153 +580,27 @@ Item{
 
             clip: true
 
-            model: ListModel {
-                ListElement {
-                    musicImage: "../assets/images/music_icon/music_icon.png"
-                    musicName: "Như ngày hôm qua"
-                    artistName: "MTP"
-                    musicTime: "4:32"
-                }
-
-                ListElement {
-                    musicImage: "../assets/images/music_icon/music_icon.png"
-                    musicName: "Lạc trôi"
-                    artistName: "MTP"
-                    musicTime: "4:20"
-                }
-
-                ListElement {
-                    musicImage: "../assets/images/music_icon/music_icon.png"
-                    musicName: "Chúng ta của hiện tại"
-                    artistName: "MTP"
-                    musicTime: "5:01"
-                }
-
-                ListElement {
-                    musicImage: "../assets/images/music_icon/music_icon.png"
-                    musicName: "Hãy trao cho anh"
-                    artistName: "MTP"
-                    musicTime: "4:10"
-                }
-
-                ListElement {
-                    musicImage: "../assets/images/music_icon/music_icon.png"
-                    musicName: "Có chắc yêu là đây"
-                    artistName: "MTP"
-                    musicTime: "3:45"
-                }
-
-                ListElement {
-                    musicImage: "../assets/images/music_icon/music_icon.png"
-                    musicName: "Muộn rồi mà sao còn"
-                    artistName: "MTP"
-                    musicTime: "4:05"
-                }
-
-                ListElement {
-                    musicImage: "../assets/images/music_icon/music_icon.png"
-                    musicName: "Nơi này có anh"
-                    artistName: "MTP"
-                    musicTime: "4:30"
-                }
-            }
+            model: musicController.tracks
 
             delegate: MusicCard {
                 width: musicList.width
                 height: 76
 
-                musicImage: model.musicImage
-                musicName: model.musicName
-                artistName: model.artistName
-                musicTime: model.musicTime
+                musicImage: "../assets/images/music_icon/music_icon.png"
+                musicName: modelData.title
+                artistName: modelData.artist
+                // duration is only known for the loaded track
+                musicTime: index === musicController.currentIndex
+                           ? musicpage.fmt(musicController.duration) : ""
 
-                selected: musicpage.currentMusic === index
+                selected: musicController.currentIndex === index
 
                 MouseArea {
                     anchors.fill: parent
 
-                    onClicked: {
-                        musicpage.currentMusic = index
-                    }
+                    onClicked: musicController.playIndex(index)
                 }
             }
         }
-//        Column{
-//            anchors.top: queue.bottom
-//            anchors.topMargin: 24
-//            anchors.horizontalCenter: parent.horizontalCenter
-//            spacing: 12
-
-//            MusicCard {
-//                musicImage: "../assets/images/music_icon/music_icon.png"
-//                musicName: "Như ngày hôm qua"
-//                artistName: "MTP"
-//                musicTime: "4:32"
-
-//                selected: currentMusic === 0
-
-//                MouseArea {
-//                    anchors.fill: parent
-
-//                    onClicked: currentMusic = 0
-//                }
-//            }
-//            MusicCard {
-//                musicImage: "../assets/images/music_icon/music_icon.png"
-//                musicName: "Như ngày hôm qua"
-//                artistName: "MTP"
-//                musicTime: "4:32"
-
-//                selected: currentMusic === 0
-
-//                MouseArea {
-//                    anchors.fill: parent
-
-//                    onClicked: currentMusic = 0
-//                }
-//            }
-//            MusicCard {
-//                musicImage: "../assets/images/music_icon/music_icon.png"
-//                musicName: "Như ngày hôm qua"
-//                artistName: "MTP"
-//                musicTime: "4:32"
-
-//                selected: currentMusic === 0
-
-//                MouseArea {
-//                    anchors.fill: parent
-
-//                    onClicked: currentMusic = 0
-//                }
-//            }
-//            MusicCard {
-//                musicImage: "../assets/images/music_icon/music_icon.png"
-//                musicName: "Như ngày hôm qua"
-//                artistName: "MTP"
-//                musicTime: "4:32"
-
-//                selected: currentMusic === 0
-
-//                MouseArea {
-//                    anchors.fill: parent
-
-//                    onClicked: currentMusic = 0
-//                }
-//            }
-//            MusicCard {
-//                musicImage: "../assets/images/music_icon/music_icon.png"
-//                musicName: "Như ngày hôm qua"
-//                artistName: "MTP"
-//                musicTime: "4:32"
-
-//                selected: currentMusic === 0
-
-//                MouseArea {
-//                    anchors.fill: parent
-
-//                    onClicked: currentMusic = 0
-//                }
-//            }
-//        }
     }
 }
