@@ -18,6 +18,19 @@ Item {
     property string timeText: ""
     property string destName: ""
 
+    // ── Maneuver / route progress data ────────────────────
+    property var  routeLat: []          // lat của từng điểm trên path
+    property var  routeLon: []          // lon của từng điểm trên path
+    property var  routeCum: []          // khoảng cách tích lũy (m) theo path
+    property var  maneuvers: []         // [{idx, dir, raw, arrive}]
+    property real routeTotalDist: 0     // tổng độ dài path (m) – dùng để nội suy
+    property real routeMeters: 0        // route.distance từ routing engine
+    property real routeSeconds: 0       // route.travelTime từ routing engine
+    property int  manPtr: 0             // maneuver tiếp theo đang trỏ tới
+    property string maneuverDistText: ""
+    property string maneuverLabel: ""
+    property string maneuverIcon: ""
+
     // ── OSM Plugin ────────────────────────────────────────
     //
     // Qt6: Không dùng PluginParameter ở đây.
@@ -48,12 +61,14 @@ Item {
                 if (status === RouteModel.Loading) {
                     // Ẩn route cũ ngay khi đang tính route mới
                     navPage.hasRoute = false
+                    navPage.clearRouteData()
                 }
                 else if (status === RouteModel.Ready && count > 0) {
                     var route = get(0)
                     navPage.hasRoute     = true
                     navPage.distanceText = formatDistance(route.distance)
                     navPage.timeText     = formatTime(route.travelTime)
+                    navPage.buildRouteData(route)   // ← maneuver + dữ liệu tiến độ
                     map.fitViewportToMapItems()
                 }
                 else if (status === RouteModel.Error) {
@@ -537,7 +552,7 @@ Item {
         border.color: "#ef4444"
         border.width: 1
 
-        anchors.top: searchBar.bottom
+        anchors.top: maneuverCard.visible ? maneuverCard.bottom : searchBar.bottom
         anchors.topMargin: 8
         anchors.horizontalCenter: parent.horizontalCenter
 
@@ -553,12 +568,89 @@ Item {
         }
     }
 
+    // Tự ẩn thông báo "đã đến nơi"
+    Timer {
+        id: statusHideTimer
+        interval: 4000
+        onTriggered: statusText.visible = false
+    }
+
+    // ── NEXT MANEUVER BANNER ──────────────────────────────
+    // Hiển thị dạng: "500 m → Rẽ trái"
+    Rectangle {
+        id: maneuverCard
+
+        width: 400
+        height: 64
+        radius: 14
+
+        visible: navPage.hasRoute && navPage.maneuverLabel.length > 0
+
+        // #AARRGGBB — alpha 0x99 (~60%) để vẫn nhìn thấy map phía sau
+        color: "#990c0f1a"
+
+        border.color: "#33ffffff"
+        border.width: 1
+
+        anchors.top: searchBar.bottom
+        anchors.topMargin: 8
+        anchors.horizontalCenter: parent.horizontalCenter
+
+        z: 60
+
+        Rectangle {
+            id: maneuverIconBg
+
+            width: 44
+            height: 44
+            radius: 22
+
+            color: "#990d2240"
+
+            border.color: "#2F80ED66"
+            border.width: 1
+
+            anchors.left: parent.left
+            anchors.leftMargin: 12
+            anchors.verticalCenter: parent.verticalCenter
+
+            Text {
+                text: navPage.maneuverIcon
+
+                color: "#2F80ED"
+
+                font.pixelSize: 26
+                font.bold: true
+
+                anchors.centerIn: parent
+            }
+        }
+
+        Text {
+            anchors.left: maneuverIconBg.right
+            anchors.leftMargin: 12
+            anchors.right: parent.right
+            anchors.rightMargin: 12
+            anchors.verticalCenter: parent.verticalCenter
+
+            text: navPage.maneuverDistText + " → " + navPage.maneuverLabel
+
+            color: "#ffffff"
+
+            font.pixelSize: 18
+            horizontalAlignment: Text.AlignHCenter
+            font.bold: true
+
+            elide: Text.ElideRight
+        }
+    }
+
     // ── ROUTE INFO CARD ───────────────────────────────────
     Rectangle {
         id: routeInfoCard
 
-        width: 220
-        height: navPage.isNavigating ? 110 : 80
+        width: 240
+        height: infoColumn.implicitHeight + 28   // cao theo nội dung, nút không bị tràn ra ngoài
 
         visible: navPage.hasRoute
 
@@ -584,7 +676,11 @@ Item {
         }
 
         Column {
-            anchors.fill: parent
+            id: infoColumn
+
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
             anchors.margins: 14
 
             spacing: 6
@@ -618,7 +714,7 @@ Item {
                     }
 
                     Text {
-                        text: "distance"
+                        text: navPage.isNavigating ? "remaining" : "distance"
 
                         color: "#3a4560"
 
@@ -646,7 +742,7 @@ Item {
                     }
 
                     Text {
-                        text: "est. time"
+                        text: navPage.isNavigating ? "to arrive" : "est. time"
 
                         color: "#3a4560"
 
@@ -677,7 +773,9 @@ Item {
                 Text {
                     text: navPage.isNavigating
                           ? "■ Stop navigation"
-                          : "▶ Start navigation"
+                          : (mockDriveAnim.paused
+                             ? "▶ Resume navigation"
+                             : "▶ Start navigation")
 
                     color: navPage.isNavigating
                            ? "#ef4444"
@@ -716,31 +814,17 @@ Item {
         easing.type: Easing.Linear
 
         onStopped: {
-            if (navPage.isNavigating) {
-                navPage.isNavigating = false
-
-                statusText.text = "Arrived at destination!"
-                statusText.visible = true
-            }
+            // Chỉ coi là "đến nơi" khi chạy hết, không phải do bấm Stop
+            if (navPage.isNavigating && navPage.mockT >= 0.999)
+                navPage.arriveAtDestination()
         }
     }
 
     onMockTChanged: {
-        if (!isNavigating || routeModel.count === 0)
+        if (!isNavigating || routeTotalDist <= 0)
             return
 
-        var path = routeModel.get(0).path
-
-        if (path.length < 2)
-            return
-
-        var idx = Math.min(
-            Math.floor(mockT * (path.length - 1)),
-            path.length - 2
-        )
-
-        currentPos = path[idx]
-        map.center = currentPos
+        updateProgress(mockT * routeTotalDist)
     }
 
     // ── ZOOM BUTTONS ──────────────────────────────────────
@@ -870,9 +954,9 @@ Item {
 
         var req = new XMLHttpRequest()
 
-        // Dùng HTTP theo code hiện tại
+        // HTTP-only (thiết bị không có SSL)
         var url =
-            "https://nominatim.openstreetmap.org/search" +
+            "http://nominatim.openstreetmap.org/search" +
             "?format=json" +
             "&addressdetails=1" +
             "&limit=5" +
@@ -946,12 +1030,17 @@ Item {
     }
 
     function selectDestination(coord, name) {
+        // Đang dẫn đường mà chọn đích mới → dừng dẫn đường cũ
+        if (navPage.isNavigating)
+            stopNavigation()
+
         navPage.destPos  = coord
         navPage.destName = name
         searchInput.text = name
 
         // 1. Ẩn route cũ ngay lập tức
         navPage.hasRoute = false
+        clearRouteData()
 
         // 2. Reset RouteModel — quan trọng
         routeModel.reset()
@@ -967,18 +1056,51 @@ Item {
 
     function startNavigation() {
         navPage.isNavigating = true
-        navPage.mockT = 0
 
-        mockDriveAnim.restart()
+        if (mockDriveAnim.paused) {
+            // Đang dừng giữa đường → đi tiếp từ vị trí hiện tại
+            mockDriveAnim.resume()
+        } else {
+            navPage.manPtr = 0
+            navPage.mockT = 0
+            mockDriveAnim.restart()
+        }
     }
 
     function stopNavigation() {
         navPage.isNavigating = false
 
-        mockDriveAnim.stop()
+        // pause (không stop) để giữ nguyên mockT / vị trí / maneuver
+        if (mockDriveAnim.running)
+            mockDriveAnim.pause()
 
         map.center = navPage.currentPos
         map.zoomLevel = 14
+    }
+
+    // Đến nơi: dừng, xoá đường đi + marker đích + thông tin maneuver
+    function arriveAtDestination() {
+        navPage.isNavigating = false
+        mockDriveAnim.stop()
+
+        navPage.hasRoute = false
+        routeModel.reset()
+        clearRouteData()
+
+        navPage.destName = ""
+        navPage.distanceText = ""
+        navPage.timeText = ""
+
+        // Xoá text tìm kiếm (onTextChanged sẽ ẩn statusText) rồi mới hiện thông báo
+        searchInput.text = ""
+        searchList.visible = false
+
+        statusText.text = "You have arrived"
+        statusText.visible = true
+        statusHideTimer.restart()
+
+        map.center = navPage.currentPos
+        map.zoomLevel = 16
     }
 
     function formatDistance(meters) {
@@ -998,5 +1120,221 @@ Item {
         var rem = m % 60
 
         return h + "h " + rem + "m"
+    }
+
+    // ── MANEUVER HELPERS ──────────────────────────────────
+
+    function clearRouteData() {
+        // Route mới / đã đến nơi → bỏ trạng thái pause, lần Start sau sẽ chạy từ đầu route mới
+        mockDriveAnim.stop()
+        mockT = 0
+
+        routeLat = []
+        routeLon = []
+        routeCum = []
+        maneuvers = []
+        routeTotalDist = 0
+        routeMeters = 0
+        routeSeconds = 0
+        manPtr = 0
+        maneuverDistText = ""
+        maneuverLabel = ""
+        maneuverIcon = ""
+    }
+
+    // Haversine (m)
+    function geoDist(lat1, lon1, lat2, lon2) {
+        var rad = Math.PI / 180
+        var dLat = (lat2 - lat1) * rad
+        var dLon = (lon2 - lon1) * rad
+        var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(lat1 * rad) * Math.cos(lat2 * rad) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2)
+        return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+    }
+
+    // Map RouteManeuver.direction (QGeoManeuver::InstructionDirection) → icon + tiếng Việt
+    // 0 NoDirection, 1 Forward, 2 BearRight, 3 LightRight, 4 Right, 5 HardRight,
+    // 6 UTurnRight, 7 UTurnLeft, 8 HardLeft, 9 Left, 10 LightLeft, 11 BearLeft
+    function maneuverInfo(dir, isArrive, raw) {
+        if (isArrive)
+            return { icon: "⚑", label: "Đến nơi" }
+
+        switch (dir) {
+        case 1:  return { icon: "↑", label: "Đi thẳng" }
+        case 2:  return { icon: "↗", label: "Chếch phải" }
+        case 3:  return { icon: "↗", label: "Rẽ nhẹ phải" }
+        case 4:  return { icon: "→", label: "Rẽ phải" }
+        case 5:  return { icon: "↘", label: "Rẽ gấp phải" }
+        case 6:  return { icon: "↷", label: "Quay đầu" }
+        case 7:  return { icon: "↶", label: "Quay đầu" }
+        case 8:  return { icon: "↙", label: "Rẽ gấp trái" }
+        case 9:  return { icon: "←", label: "Rẽ trái" }
+        case 10: return { icon: "↖", label: "Rẽ nhẹ trái" }
+        case 11: return { icon: "↖", label: "Chếch trái" }
+        default:
+            // Rotary/merge... engine không có hướng → dùng text gốc của engine
+            return { icon: "↑", label: (raw && raw.length > 0) ? raw : "Đi thẳng" }
+        }
+    }
+
+    // "500 m" / "1.2 km" – làm tròn cho dễ đọc
+    function formatManeuverDistance(meters) {
+        if (meters < 1000)
+            return (Math.round(meters / 10) * 10) + " m"
+
+        return (meters / 1000).toFixed(1) + " km"
+    }
+
+    // Gọi khi RouteModel Ready: cache path + lấy maneuver từ route.segments
+    function buildRouteData(route) {
+        var path = route.path
+        var n = path.length
+
+        if (n < 2) {
+            clearRouteData()
+            return
+        }
+
+        var lat = new Array(n)
+        var lon = new Array(n)
+        var cum = new Array(n)
+
+        for (var i = 0; i < n; i++) {
+            lat[i] = path[i].latitude
+            lon[i] = path[i].longitude
+        }
+
+        cum[0] = 0
+        for (i = 1; i < n; i++)
+            cum[i] = cum[i - 1] + geoDist(lat[i - 1], lon[i - 1], lat[i], lon[i])
+
+        // ── Maneuver: mỗi RouteSegment có 1 RouteManeuver
+        var list = []
+        var segs = route.segments
+        var from = 0
+
+        if (segs && segs.length > 0) {
+            for (var s = 0; s < segs.length; s++) {
+                var m = segs[s].maneuver
+
+                if (!m || !m.valid)
+                    continue
+
+                var mp = m.position
+                var mlat = mp.latitude
+                var mlon = mp.longitude
+                var cosLat = Math.cos(mlat * Math.PI / 180)
+
+                // Tìm điểm path gần vị trí maneuver nhất, chỉ tìm tiến về phía trước
+                var best = from
+                var bestD = Infinity
+
+                for (var k = from; k < n; k++) {
+                    var dy = lat[k] - mlat
+                    var dx = (lon[k] - mlon) * cosLat
+                    var d2 = dy * dy + dx * dx
+
+                    if (d2 < bestD) {
+                        bestD = d2
+                        best = k
+                    }
+                }
+
+                from = best
+
+                list.push({
+                    idx: best,
+                    dir: m.direction,
+                    raw: m.instructionText,
+                    arrive: false
+                })
+            }
+        } else {
+            console.log("NavigationPage: route.segments rỗng — không có maneuver từ routing engine")
+        }
+
+        // Maneuver cuối = đến nơi
+        if (list.length === 0 || list[list.length - 1].idx < n - 3)
+            list.push({ idx: n - 1, dir: 0, raw: "", arrive: true })
+        else
+            list[list.length - 1].arrive = true
+
+        console.log("NavigationPage: maneuvers =", list.length, " pathPoints =", n)
+
+        routeLat = lat
+        routeLon = lon
+        routeCum = cum
+        routeTotalDist = cum[n - 1]
+        routeMeters = route.distance
+        routeSeconds = route.travelTime
+        maneuvers = list
+        manPtr = 0
+
+        updateManeuver(0)
+    }
+
+    // Cập nhật maneuver tiếp theo theo quãng đường đã đi d (m, theo path)
+    function updateManeuver(d) {
+        if (maneuvers.length === 0)
+            return
+
+        // Bỏ qua các maneuver đã đi qua (kể cả maneuver "depart" ở đầu path)
+        while (manPtr < maneuvers.length - 1 &&
+               routeCum[maneuvers[manPtr].idx] <= d)
+            manPtr++
+
+        var man = maneuvers[manPtr]
+        var info = maneuverInfo(man.dir, man.arrive, man.raw)
+        var dist = Math.max(0, routeCum[man.idx] - d)
+
+        // Quãng đường path → mét thực tế của routing engine
+        if (routeTotalDist > 0 && routeMeters > 0)
+            dist = dist * routeMeters / routeTotalDist
+
+        maneuverDistText = formatManeuverDistance(dist)
+        maneuverLabel = info.label
+        maneuverIcon = info.icon
+    }
+
+    // d = quãng đường đã đi dọc path (m): cập nhật vị trí, km/phút còn lại, maneuver
+    function updateProgress(d) {
+        var n = routeCum.length
+
+        if (n < 2 || routeTotalDist <= 0)
+            return
+
+        d = Math.max(0, Math.min(d, routeTotalDist))
+
+        // Binary search: lo là điểm path cuối cùng có cum <= d
+        var lo = 0
+        var hi = n - 1
+
+        while (hi - lo > 1) {
+            var mid = (lo + hi) >> 1
+
+            if (routeCum[mid] <= d)
+                lo = mid
+            else
+                hi = mid
+        }
+
+        // Nội suy vị trí giữa 2 điểm → xe chạy mượt
+        var seg = routeCum[hi] - routeCum[lo]
+        var t = seg > 0 ? (d - routeCum[lo]) / seg : 0
+
+        currentPos = QtPositioning.coordinate(
+            routeLat[lo] + (routeLat[hi] - routeLat[lo]) * t,
+            routeLon[lo] + (routeLon[hi] - routeLon[lo]) * t
+        )
+        map.center = currentPos
+
+        // Km + phút còn lại
+        var ratio = (routeTotalDist - d) / routeTotalDist
+
+        distanceText = formatDistance(routeMeters * ratio)
+        timeText = formatTime(routeSeconds * ratio)
+
+        updateManeuver(d)
     }
 }
