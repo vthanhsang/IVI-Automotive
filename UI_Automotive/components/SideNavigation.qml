@@ -37,13 +37,14 @@ Item {
         id: nav
 
         width: 68
-        height: 572
+
 
         anchors.centerIn: parent
 
 
         Column {
-            spacing: 10
+            spacing: 20
+            anchors.verticalCenter: parent.verticalCenter
 
             // HOME
 
@@ -303,66 +304,66 @@ Item {
             }
             // BLUETOOTH
 
-            Rectangle {
-                width: 68
-                height: 87
-                radius: 16
-                color: root.currentPage === "bluetooth"
-                       ? Theme.navButtonSelected
-                       : Theme.navButton
-                Item {
-                    width: 40
-                    height: 40
+            // Rectangle {
+            //     width: 68
+            //     height: 87
+            //     radius: 16
+            //     color: root.currentPage === "bluetooth"
+            //            ? Theme.navButtonSelected
+            //            : Theme.navButton
+            //     Item {
+            //         width: 40
+            //         height: 40
 
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.top: parent.top
-                    anchors.topMargin: 14
+            //         anchors.horizontalCenter: parent.horizontalCenter
+            //         anchors.top: parent.top
+            //         anchors.topMargin: 14
 
-                    Image {
-                        id: bluetoothIcon
+            //         Image {
+            //             id: bluetoothIcon
 
-                        anchors.fill: parent
+            //             anchors.fill: parent
 
-                        source: "../assets/images/bluetooth_icon.svg"
-                        fillMode: Image.PreserveAspectFit
+            //             source: "../assets/images/bluetooth_icon.svg"
+            //             fillMode: Image.PreserveAspectFit
 
-                        visible: false
-                    }
+            //             visible: false
+            //         }
 
-                    ColorOverlay {
-                        anchors.fill: parent
+            //         ColorOverlay {
+            //             anchors.fill: parent
 
-                        source: bluetoothIcon
+            //             source: bluetoothIcon
 
-                        color: root.currentPage === "bluetooth"
-                               ? "#FFFFFF"
-                               : "#8A94A6"
-                    }
-                }
-                Text {
-                    text: {
-                        languageRevision
-                        return qsTr("Bluetooth")
-                    }
+            //             color: root.currentPage === "bluetooth"
+            //                    ? "#FFFFFF"
+            //                    : "#8A94A6"
+            //         }
+            //     }
+            //     Text {
+            //         text: {
+            //             languageRevision
+            //             return qsTr("Bluetooth")
+            //         }
 
-                    color: root.currentPage === "bluetooth"
-                           ? Theme.navTextSelected
-                           : Theme.navTextUnselected
+            //         color: root.currentPage === "bluetooth"
+            //                ? Theme.navTextSelected
+            //                : Theme.navTextUnselected
 
-                    font.pixelSize: 11
+            //         font.pixelSize: 11
 
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 9
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: {
-                        root.currentPage = "bluetooth"
-                        root.pageSelected("bluetooth")
-                    }
-                }
-            }
+            //         anchors.horizontalCenter: parent.horizontalCenter
+            //         anchors.bottom: parent.bottom
+            //         anchors.bottomMargin: 9
+            //     }
+            //     MouseArea {
+            //         anchors.fill: parent
+            //         onClicked: {
+            //             root.currentPage = "bluetooth"
+            //             root.pageSelected("bluetooth")
+            //         }
+            //     }
+            // }
 
             // SETTINGS
             Rectangle {

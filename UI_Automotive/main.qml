@@ -9,6 +9,7 @@ Window {
     visible: true
     visibility: Window.FullScreen
 
+
     // ── State ─────────────────────────────────────────────
     property bool showSplash:    true
     property bool diagnosticMode: false
@@ -68,10 +69,10 @@ Window {
                     Qt.resolvedUrl("pages/AiPage.qml")
             }
 
-            else if (page === "bluetooth") {
-                pageLoader.source =
-                    Qt.resolvedUrl("pages/BluetoothPage.qml")
-            }
+            // else if (page === "bluetooth") {
+            //     pageLoader.source =
+            //         Qt.resolvedUrl("pages/BluetoothPage.qml")
+            // }
 
             else if (page === "navigation") {
                 pageLoader.source =
