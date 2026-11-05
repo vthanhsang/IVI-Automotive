@@ -6,6 +6,8 @@
 // #include "display/DisplayController.h"
 #include "sysmonitor/SystemMonitor.h"
 #include "controllers/MusicController.h"
+#include "controllers/WeatherController.h"
+#include "controllers/AIAssistantController.h"
 
 int main(int argc, char *argv[])
 {
@@ -13,6 +15,9 @@ int main(int argc, char *argv[])
 
     QGuiApplication app(argc, argv);
 
+    AIAssistantController aiAssistant;
+    aiAssistant.setServerUrl(QUrl("ws://192.168.1.212:8000/ws/audio"));  // IP máy chạy server
+    aiAssistant.connectToServer();
     // Language Manager
     LanguageManager languageManager;
 
@@ -28,9 +33,13 @@ int main(int argc, char *argv[])
     //music
     MusicController musicController;
 
+    WeatherController weatherController;
+
 //    QtWebEngine::initialize();
 
     QQmlApplicationEngine engine;
+
+    engine.rootContext()->setContextProperty("aiAssistant", &aiAssistant);
 
 
     // Đăng ký Theme.qml là singleton với tên "Theme"
@@ -59,7 +68,11 @@ int main(int argc, char *argv[])
         &systemMonitor
         );
 
-     engine.rootContext()->setContextProperty("musicController", &musicController);
+    engine.rootContext()->setContextProperty("musicController", &musicController);
+    engine.rootContext()->setContextProperty(
+        "weatherController",
+        &weatherController
+        );
 
 
     engine.load(QUrl(QStringLiteral("qrc:/main.qml")));

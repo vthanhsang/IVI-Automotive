@@ -1,0 +1,140 @@
+#pragma once
+
+#include <QAudioFormat>
+#include <QByteArray>
+#include <QElapsedTimer>
+#include <QList>
+#include <QObject>
+#include <QTimer>
+#include <QUrl>
+#include <memory>
+
+class AIWebSocketClient;
+class QAudioSource;
+class QAudioSink;
+class QIODevice;
+
+class AIAssistantController : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(State   state      READ state      NOTIFY stateChanged)
+    Q_PROPERTY(QString stateName  READ stateName  NOTIFY stateChanged)
+    Q_PROPERTY(bool    connected  READ connected  NOTIFY connectedChanged)
+    Q_PROPERTY(bool    listening  READ listening  NOTIFY listeningChanged)
+    Q_PROPERTY(QString mode       READ mode       NOTIFY modeChanged)
+    Q_PROPERTY(QString lastReply  READ lastReply  NOTIFY lastReplyChanged)
+    Q_PROPERTY(QString errorMessage READ errorMessage NOTIFY errorMessageChanged)
+    Q_PROPERTY(qreal   level      READ level      NOTIFY levelChanged)   // 0..1 mic level
+    Q_PROPERTY(QUrl    serverUrl  READ serverUrl  WRITE setServerUrl NOTIFY serverUrlChanged)
+
+public:
+    enum State {
+        Disconnected,   // chưa nối server
+        Idle,           // đã nối, mic tắt
+        Listening,      // mic mở, chờ người dùng nói
+        Recording,      // đang phát hiện giọng nói và gửi lên server
+        Thinking,       // đã gửi xong, chờ server (STT + LLM + TTS)
+        Speaking        // đang phát TTS
+    };
+    Q_ENUM(State)
+
+    explicit AIAssistantController(QObject *parent = nullptr);
+    ~AIAssistantController() override;
+
+    State   state() const { return m_state; }
+    QString stateName() const;
+    bool    connected() const;
+    bool    listening() const { return m_wantListening; }
+    QString mode() const { return m_mode; }
+    QString lastReply() const { return m_lastReply; }
+    QString errorMessage() const { return m_error; }
+    qreal   level() const { return m_level; }
+    QUrl    serverUrl() const;
+    void    setServerUrl(const QUrl &url);
+
+    // Tinh chỉnh VAD (RMS chuẩn hoá 0..1)
+    Q_INVOKABLE void setVadThreshold(qreal rms) { m_vadThreshold = rms; }
+    Q_INVOKABLE void setInputGain(qreal gain) { m_inputGain = gain; }
+
+public slots:
+    void connectToServer();
+    void disconnectFromServer();
+    void startListening();
+    void stopListening();
+    void toggleListening();
+    void pressToTalk();      // nhấn giữ: bắt đầu ghi, bỏ qua VAD
+    void releaseToTalk();    // nhả: kết thúc và gửi
+
+signals:
+    void stateChanged();
+    void connectedChanged();
+    void listeningChanged();
+    void modeChanged();
+    void lastReplyChanged();
+    void errorMessageChanged();
+    void levelChanged();
+    void serverUrlChanged();
+
+private slots:
+    void onClientConnectedChanged(bool connected);
+    void onMicReadyRead();
+    void onTtsText(const QString &text);
+    void onAudioReceived(const QByteArray &pcm);
+    void onReplyFinished();
+    void onServerMode(const QString &mode);
+    void onClientError(const QString &msg);
+    void onThinkingTimeout();
+    void pumpPlayback();
+    void onTailFinished();
+
+private:
+    void setState(State s);
+    void setError(const QString &msg);
+    void updateIdleState();
+    bool startMic();
+    void stopMic();
+    void processFrame(const QByteArray &frame);
+    void beginUtterance();
+    void endUtterance();
+    void resetVad();
+    void ensureSink();
+    void finishPlayback();
+    void abortPlayback();
+    bool m_manual = false;   // đang ghi thủ công (push-to-talk)
+
+    AIWebSocketClient *m_client = nullptr;
+
+    // State
+    State   m_state = Disconnected;
+    QString m_mode = QStringLiteral("normal");
+    QString m_lastReply;
+    QString m_error;
+    qreal   m_level = 0.0;
+    bool    m_wantListening = false;
+
+    // Mic + VAD
+    QAudioFormat m_format;
+    std::unique_ptr<QAudioSource> m_source;
+    QIODevice  *m_micIo = nullptr;
+    QByteArray  m_micBuf;
+    QList<QByteArray> m_preroll;
+    qreal m_vadThreshold = 0.02;   // sàn tối thiểu
+    qreal m_noiseFloor   = 0.003;  // tự thích nghi
+    int   m_voiceRun     = 0;
+    int   m_hangover     = 0;
+    int   m_utterFrames  = 0;
+
+    QByteArray applyGain(QByteArray frame) const;
+    qreal m_inputGain = 1.0;
+
+    // Playback
+    std::unique_ptr<QAudioSink> m_sink;
+    QIODevice  *m_sinkIo = nullptr;
+    QByteArray  m_playQueue;
+    qint64      m_playTotalBytes = 0;
+    bool        m_replyEnded = false;
+    QElapsedTimer m_lastWrite;
+    QTimer      m_pumpTimer;
+    QTimer      m_thinkingTimer;
+    QTimer      m_tailTimer;
+};

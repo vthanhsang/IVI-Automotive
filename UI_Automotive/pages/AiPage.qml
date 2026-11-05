@@ -58,16 +58,34 @@ Item{
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: header.bottom
 
-        property string aiState: "idle"   // "idle" | "listening" | "speaking"
+        // aiState suy ra từ controller thật
+        property string aiState: {
+            switch (aiAssistant.stateName) {
+            case "listening":
+            case "recording": return "listening"
+            case "thinking":  return "thinking"
+            case "speaking":  return "speaking"
+            default:          return "idle"
+            }
+        }
         property string assistantName: "ARIA"
-        property string responseText: "Turn right onto Highway 101"
+        property string responseText: aiAssistant.lastReply
 
         readonly property color stateColor: aiState === "listening" ? "#22C55E"
                                            : aiState === "speaking"  ? "#2F80ED"
+                                           : aiState === "thinking"  ? "#F59E0B"
                                            : "#4A4E63"
-        readonly property string stateLabel: aiState === "listening" ? qsTr("Listening")
-                                            : aiState === "speaking"  ? qsTr("Speaking...")
-                                            : qsTr("Ready")
+        readonly property string stateLabel: {
+            switch (aiAssistant.stateName) {
+            case "disconnected": return qsTr("Offline")
+            case "idle":         return qsTr("Ready")
+            case "listening":    return qsTr("Listening")
+            case "recording":    return qsTr("Recording...")
+            case "thinking":     return qsTr("Thinking...")
+            case "speaking":     return qsTr("Speaking...")
+            }
+            return ""
+        }
 
         property real eyeBaseHeight: 16
         property real browOffset: 0
@@ -314,29 +332,107 @@ Item{
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 30
-            opacity: main.aiState === "speaking" ? 1 : 0
+            opacity: main.responseText !== "" && main.aiState !== "listening" ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 250 } }
         }
 
-        // ── DEMO: xoá khi gắn logic thật ──────────────────
-        Row {
+        // ── TEST PANEL ─────────────────────────────────────
+        Column {
             anchors.top: parent.top
             anchors.right: parent.right
             spacing: 8
 
-            Repeater {
-                model: [
-                    { label: "Idle",      state: "idle" },
-                    { label: "Listening", state: "listening" },
-                    { label: "Speaking",  state: "speaking" }
-                ]
-                delegate: Rectangle {
-                    width: 78; height: 28; radius: 14
-                    color: main.aiState === modelData.state ? "#2F80ED" : "#1c1e2e"
-                    border.width: 1; border.color: "#333"
-                    Text { anchors.centerIn: parent; text: modelData.label; color: "#fff"; font.pixelSize: 11 }
-                    MouseArea { anchors.fill: parent; onClicked: main.aiState = modelData.state }
+            // Hàng trạng thái: chấm kết nối + trạng thái + mode
+            Row {
+                spacing: 8
+                anchors.right: parent.right
+                Rectangle {
+                    width: 10; height: 10; radius: 5
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: aiAssistant.connected ? "#22C55E" : "#EF4444"
                 }
+                Text {
+                    color: Theme.text_color; font.pixelSize: 12
+                    text: main.stateLabel + "  |  " + aiAssistant.mode
+                }
+            }
+
+            // Thanh mic level
+            Rectangle {
+                width: 220; height: 8; radius: 4
+                anchors.right: parent.right
+                color: "#1c1e2e"
+                Rectangle {
+                    width: parent.width * aiAssistant.level
+                    height: parent.height; radius: 4
+                    color: aiAssistant.level > 0.6 ? "#EF4444" : "#22C55E"
+                }
+            }
+
+            // Các nút
+            Row {
+                spacing: 8
+                anchors.right: parent.right
+
+                // Kết nối / kết nối lại
+                Rectangle {
+                    width: 100; height: 34; radius: 17
+                    color: aiAssistant.connected ? "#1c1e2e" : "#2F80ED"
+                    border.width: 1; border.color: "#333"
+                    Text {
+                        anchors.centerIn: parent; color: "#fff"; font.pixelSize: 12
+                        text: aiAssistant.connected ? qsTr("Connected") : qsTr("Connect")
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: if (!aiAssistant.connected) aiAssistant.connectToServer()
+                    }
+                }
+
+                // Auto listen (VAD)
+                Rectangle {
+                    width: 100; height: 34; radius: 17
+                    color: aiAssistant.listening ? "#22C55E" : "#1c1e2e"
+                    border.width: 1; border.color: "#333"
+                    Text {
+                        anchors.centerIn: parent; color: "#fff"; font.pixelSize: 12
+                        text: aiAssistant.listening ? qsTr("Auto: ON") : qsTr("Auto: OFF")
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: aiAssistant.toggleListening()
+                    }
+                }
+
+                // Hold to talk
+                Rectangle {
+                    id: pttBtn
+                    width: 110; height: 34; radius: 17
+                    color: aiAssistant.stateName === "recording" ? "#EF4444" : "#2F80ED"
+                    border.width: 1; border.color: "#333"
+                    Text {
+                        anchors.centerIn: parent; color: "#fff"; font.pixelSize: 12
+                        text: aiAssistant.stateName === "recording"
+                              ? qsTr("Recording...") : qsTr("Hold to talk")
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onPressed:  aiAssistant.pressToTalk()
+                        onReleased: aiAssistant.releaseToTalk()
+                        onCanceled: aiAssistant.releaseToTalk()
+                    }
+                }
+            }
+
+            // Lỗi (nếu có)
+            Text {
+                visible: aiAssistant.errorMessage !== ""
+                anchors.right: parent.right
+                width: 300
+                horizontalAlignment: Text.AlignRight
+                wrapMode: Text.WordWrap
+                color: "#EF4444"; font.pixelSize: 11
+                text: aiAssistant.errorMessage
             }
         }
     }

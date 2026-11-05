@@ -1,0 +1,51 @@
+#pragma once
+
+#include <QObject>
+#include <QTimer>
+#include <QUrl>
+#include <QWebSocket>
+
+// Lớp bọc QWebSocket: auto-reconnect, parse protocol của server /ws/audio.
+class AIWebSocketClient : public QObject
+{
+    Q_OBJECT
+public:
+    explicit AIWebSocketClient(QObject *parent = nullptr);
+
+    void setUrl(const QUrl &url) { m_url = url; }
+    QUrl url() const { return m_url; }
+    bool isConnected() const { return m_connected; }
+
+    void setAutoReconnect(bool enable, int intervalMs = 3000);
+
+public slots:
+    void open();
+    void close();
+    void sendAudio(const QByteArray &pcmInt16);   // chỉ gửi binary
+
+signals:
+    void connectedChanged(bool connected);
+    void modeChanged(const QString &mode);
+    void ttsText(const QString &text);
+    void audioReceived(const QByteArray &pcm);    // chunk PCM từ TTS
+    void replyFinished();                         // binary rỗng từ server
+    void errorOccurred(const QString &message);
+
+private slots:
+    void onConnected();
+    void onDisconnected();
+    void onTextMessage(const QString &message);
+    void onBinaryMessage(const QByteArray &data);
+    void onSocketError();
+
+private:
+    void scheduleReconnect();
+
+    QWebSocket m_socket;
+    QUrl       m_url;
+    QTimer     m_reconnectTimer;
+    bool       m_connected     = false;
+    bool       m_userClosed    = false;
+    bool       m_autoReconnect = true;
+    int        m_reconnectMs   = 3000;
+};

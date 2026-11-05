@@ -1,6 +1,6 @@
 QT += quick
 QT += location positioning
-QT += multimedia
+QT += multimedia network websockets
 
 CONFIG += c++17
 TRANSLATIONS += \
@@ -24,14 +24,20 @@ SOURCES += \
     theme/ThemeManager.cpp \
     # display/DisplayController.cpp \
     sysmonitor/SystemMonitor.cpp \
-    controllers/MusicController.cpp
+    controllers/MusicController.cpp \
+    controllers/WeatherController.cpp \
+    controllers/AIAssistantController.cpp \
+    controllers/AIWebSocketClient.cpp
 
 HEADERS += \
     languages/LanguageManager.h \
     theme/ThemeManager.h \
     # display/DisplayController.h \
     sysmonitor/SystemMonitor.h \
-    controllers/MusicController.h
+    controllers/MusicController.h \
+    controllers/WeatherController.h \
+    controllers/AIAssistantController.h \
+    controllers/AIWebSocketClient.h
 
 RESOURCES += qml.qrc
 
