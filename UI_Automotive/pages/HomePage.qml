@@ -292,7 +292,7 @@ Item {
                 anchors.rightMargin: 12
                 Text {
                     id: textweather
-                    text: qsTr("16°C")
+                    text: weatherController.temperatureText
                     width: parent.width
                     font.pixelSize: 18
                     height: 22
