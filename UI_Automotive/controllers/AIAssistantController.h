@@ -125,7 +125,7 @@ private:
     int   m_utterFrames  = 0;
 
     QByteArray applyGain(QByteArray frame) const;
-    qreal m_inputGain = 1.0;
+    qreal m_inputGain = 2.0;//chinh gain
 
     // Playback
     std::unique_ptr<QAudioSink> m_sink;

@@ -100,190 +100,309 @@ Item{
         Behavior on browOffset    { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
         Behavior on browTilt      { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
-        // ── AVATAR AI ──────────────────────────────────────
+        // ── AVATAR AI (robot mascot) ───────────────────────
         Item {
             id: avatarai
-            width: 140; height: 140
+            width: 220; height: 180
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
             anchors.topMargin: 40
 
-            // 1 vòng glow duy nhất, chạy trên render thread (Animator) -> mượt
-            Rectangle {
-                id: glowRing
-                anchors.centerIn: parent
-                width: 100; height: 100; radius: 50
-                color: "transparent"
-                border.width: 2
-                border.color: main.stateColor
-                opacity: 0
+            // ── trạng thái dùng chung ──
+            property string st: main.aiState
 
-                SequentialAnimation {
-                    running: main.aiState !== "idle"
-                    loops: Animation.Infinite
-                    ParallelAnimation {
-                        ScaleAnimator { target: glowRing; from: 1.0; to: 1.5; duration: 1400; easing.type: Easing.OutCubic }
-                        SequentialAnimation {
-                            OpacityAnimator { target: glowRing; from: 0;   to: 0.5; duration: 200 }
-                            OpacityAnimator { target: glowRing; from: 0.5; to: 0;   duration: 1200 }
-                        }
-                    }
-                    ScriptAction { script: glowRing.scale = 1.0 }
+            property color faceColor: st === "listening" ? "#3DF5A5"
+                                    : st === "thinking"  ? "#FFC04D"
+                                    : "#19E3FF"
+            Behavior on faceColor { ColorAnimation { duration: 250 } }
+
+            property real eyeH: st === "listening" ? 21 : st === "thinking" ? 12 : 16
+            Behavior on eyeH { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+
+            property real lid: 1            // chớp mắt: 1 = mở, ~0 = nhắm
+            property real lookSweep: 0
+            property real lookX: st === "thinking" ? lookSweep : 0
+            Behavior on lookX { NumberAnimation { duration: 350; easing.type: Easing.InOutQuad } }
+
+            property real speakJitter: 8
+            property real mouthW: st === "speaking" ? 50 : st === "listening" ? 34 : 54
+            property real mouthH: st === "speaking" ? speakJitter : st === "listening" ? 11 : 19
+            Behavior on mouthW { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+            Behavior on mouthH { NumberAnimation { duration: 110 } }
+
+            property real pulse: 0          // 0..1..0, cho ăng-ten và quầng sáng
+            property real ringPhase: 0      // 0..1, vòng sóng lan ra
+
+            SequentialAnimation on pulse {
+                running: avatarai.st !== "idle"
+                loops: Animation.Infinite
+                NumberAnimation { to: 1; duration: 600; easing.type: Easing.InOutSine }
+                NumberAnimation { to: 0; duration: 600; easing.type: Easing.InOutSine }
+            }
+            NumberAnimation on ringPhase {
+                running: avatarai.st !== "idle"
+                loops: Animation.Infinite
+                from: 0; to: 1; duration: 1600
+                easing.type: Easing.OutCubic
+            }
+
+            // ── timers ──
+            Timer {     // chớp mắt ngẫu nhiên
+                running: true; repeat: true
+                interval: 2600
+                onTriggered: { interval = 2400 + Math.random() * 2600; blinkAnim.start() }
+            }
+            SequentialAnimation {
+                id: blinkAnim
+                NumberAnimation { target: avatarai; property: "lid"; to: 0.08; duration: 80; easing.type: Easing.InQuad }
+                PauseAnimation { duration: 30 }
+                NumberAnimation { target: avatarai; property: "lid"; to: 1; duration: 110; easing.type: Easing.OutQuad }
+            }
+            Timer {     // nói: miệng nhép theo nhịp
+                running: avatarai.st === "speaking"; repeat: true; interval: 110
+                onTriggered: avatarai.speakJitter = 6 + Math.random() * 18
+            }
+            Timer {     // suy nghĩ: mắt liếc qua lại
+                running: avatarai.st === "thinking"; repeat: true; interval: 800
+                onTriggered: avatarai.lookSweep = (avatarai.lookSweep > 0 ? -7 : 7)
+            }
+
+            // ── quầng sáng nền ──
+            RadialGradient {
+                width: 270; height: 210
+                anchors.centerIn: parent
+                horizontalRadius: width / 2
+                verticalRadius: height / 2
+                opacity: avatarai.st === "idle" ? 0.0 : 1.0
+                Behavior on opacity { NumberAnimation { duration: 300 } }
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: Qt.rgba(main.stateColor.r, main.stateColor.g, main.stateColor.b, 0.32) }
+                    GradientStop { position: 0.6; color: Qt.rgba(main.stateColor.r, main.stateColor.g, main.stateColor.b, 0.10) }
+                    GradientStop { position: 1.0; color: "transparent" }
                 }
             }
 
-            // Quầng thở nhẹ lúc idle
-            ScaleAnimator {
-                target: avatarCircle
-                running: main.aiState === "idle"
-                loops: Animation.Infinite
-                from: 1.0; to: 1.03
-                duration: 1600
-                easing.type: Easing.InOutSine
-            }
-
-            // Vòng tròn chính chứa mặt
+            // ── vòng sóng lan ra ──
             Rectangle {
-                id: avatarCircle
-                anchors.centerIn: parent
-                width: 100; height: 100
-                radius: 50
-                color: "#111223"
+                x: (parent.width - width) / 2; y: 39
+                width: 160; height: 124; radius: 60
+                color: "transparent"
                 border.width: 2
                 border.color: main.stateColor
-                Behavior on border.color { ColorAnimation { duration: 300 } }
+                scale: 1.0 + 0.4 * avatarai.ringPhase
+                opacity: avatarai.st !== "idle" ? 0.5 * (1.0 - avatarai.ringPhase) : 0
+            }
 
-                // ── KHUÔN MẶT ──────────────────────────────
-                Column {
-                    anchors.centerIn: parent
-                    spacing: 8
+            // ── bóng dưới chân ──
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 166
+                width: 110; height: 10; radius: 5
+                color: "#000000"; opacity: 0.22
+            }
 
-                    // Mắt + lông mày
-                    Row {
-                        id: eyesRow
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        spacing: 20
+            // ═════════════ ROBOT ═════════════
+            Item {
+                id: robot
+                width: 200; height: 158
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 8
 
-                        Repeater {
-                            model: 2
-                            delegate: Item {
-                                id: eyeContainer
-                                width: 14; height: 20
-                                property bool isLeft: index === 0
+                // lơ lửng nhẹ (chạy trên render thread)
+                SequentialAnimation {
+                    running: true; loops: Animation.Infinite
+                    YAnimator { target: robot; from: 8; to: 2; duration: 1300; easing.type: Easing.InOutSine }
+                    YAnimator { target: robot; from: 2; to: 8; duration: 1300; easing.type: Easing.InOutSine }
+                }
 
-                                // Lông mày
-                                Rectangle {
-                                    width: 14; height: 3; radius: 1.5
-                                    color: "#EAF4FF"
-                                    x: 0
-                                    y: -2 + main.browOffset
-                                    rotation: isLeft ? -main.browTilt : main.browTilt
-                                }
+                // ── ăng-ten ──
+                Repeater {
+                    model: 2
+                    delegate: Rectangle {
+                        id: stem
+                        readonly property bool isLeft: index === 0
+                        width: 7; height: 32; radius: 3.5
+                        color: "#0E4660"
+                        x: (isLeft ? 62 : 138) - width / 2
+                        y: 46 - height
+                        transformOrigin: Item.Bottom
+                        rotation: (isLeft ? -22 : 22)
+                                  + (avatarai.st === "listening" ? (isLeft ? -1 : 1) * 6 * avatarai.pulse : 0)
 
-                                // Mắt (nền trắng)
-                                Rectangle {
-                                    id: eyeShape
-                                    width: 12
-                                    height: main.eyeBaseHeight
-                                    radius: 6
-                                    color: "#EAF4FF"
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    anchors.verticalCenterOffset: 6
-                                }
+                        Item {                       // quả cầu đầu ăng-ten
+                            x: (stem.width - 22) / 2
+                            y: -12
+                            width: 22; height: 22
 
-                                // Mí mắt (chớp) - phủ từ trên xuống rồi mở lại
-                                Rectangle {
-                                    id: eyelid
-                                    width: 14; height: 0
-                                    color: "#111223"
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    anchors.top: eyeShape.top
-                                    anchors.topMargin: -2
-                                }
-
-                                Timer {
-                                    interval: 2600 + Math.random() * 2200
-                                    running: true
-                                    repeat: true
-                                    onTriggered: blinkAnim.start()
-                                }
-                                SequentialAnimation {
-                                    id: blinkAnim
-                                    NumberAnimation { target: eyelid; property: "height"; to: 24; duration: 90;  easing.type: Easing.InQuad }
-                                    PauseAnimation { duration: 40 }
-                                    NumberAnimation { target: eyelid; property: "height"; to: 0;  duration: 120; easing.type: Easing.OutQuad }
-                                }
+                            Rectangle {              // quầng sáng
+                                anchors.centerIn: parent
+                                width: 40; height: 40; radius: 20
+                                color: main.stateColor
+                                opacity: avatarai.st !== "idle" ? 0.15 + 0.4 * avatarai.pulse : 0
+                            }
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: 11
+                                border.width: 2; border.color: "#0B2F3F"
+                                color: avatarai.st === "idle" ? "#C9D8EC" : main.stateColor
+                                Behavior on color { ColorAnimation { duration: 300 } }
+                            }
+                            Rectangle {              // điểm sáng
+                                x: 5; y: 4; width: 7; height: 7; radius: 3.5
+                                color: "#FFFFFF"; opacity: 0.75
                             }
                         }
                     }
+                }
 
-                    // Miệng - đổi hình theo trạng thái
-                    Item {
-                        id: mouthArea
-                        width: 40; height: 16
+                // ── tai (2 bên) ──
+                Repeater {
+                    model: 2
+                    delegate: Rectangle {
+                        id: ear
+                        readonly property bool isLeft: index === 0
+                        x: isLeft ? 0 : 160
+                        y: 59
+                        width: 40; height: 74; radius: 20
+                        border.width: 2; border.color: "#082B3A"
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: "#1F6283" }
+                            GradientStop { position: 1.0; color: "#0B3A4F" }
+                        }
+
+                        Repeater {                   // 2 sọc sáng
+                            model: 2
+                            delegate: Rectangle {
+                                width: 5; height: 54 - index * 12; radius: 2.5
+                                x: ear.isLeft ? 8 + index * 9 : ear.width - 13 - index * 9
+                                y: (ear.height - height) / 2
+                                color: avatarai.st === "speaking" ? avatarai.faceColor : "#B9D6F2"
+                                Behavior on color { ColorAnimation { duration: 250 } }
+                            }
+                        }
+                    }
+                }
+
+                // ── đầu ──
+                Rectangle {
+                    id: head
+                    x: 24; y: 38
+                    width: 152; height: 116
+                    radius: 52
+                    border.width: 2; border.color: "#0B2F3F"
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: "#BCD2EA" }
+                        GradientStop { position: 1.0; color: "#8CA9CF" }
+                    }
+
+                    Rectangle {                      // vệt bóng trên đầu
+                        x: 28; y: 8; width: 54; height: 8; radius: 4
+                        color: "#FFFFFF"; opacity: 0.4; rotation: -8
+                    }
+
+                    // ── màn hình mặt ──
+                    Rectangle {
+                        id: screen
                         anchors.horizontalCenter: parent.horizontalCenter
-
-                        // idle: 1 vạch tròn, thở nhẹ
-                        Rectangle {
-                            id: idleMouth
-                            width: 26; height: 4; radius: 2
-                            color: "#EAF4FF"
-                            anchors.centerIn: parent
-                            opacity: main.aiState === "idle" ? 1 : 0
-                            Behavior on opacity { NumberAnimation { duration: 200 } }
-                            ScaleAnimator {
-                                target: idleMouth
-                                running: main.aiState === "idle"
-                                loops: Animation.Infinite
-                                from: 1.0; to: 1.15
-                                duration: 1800
-                                easing.type: Easing.InOutSine
-                            }
+                        y: 18
+                        width: 126; height: 80; radius: 36
+                        border.width: 2; border.color: "#052231"
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: "#0B4863" }
+                            GradientStop { position: 1.0; color: "#052A3C" }
                         }
 
-                        // listening: chấm tròn, nhấp nháy nhẹ độ trong suốt
-                        Rectangle {
-                            id: listenMouth
-                            width: 10; height: 10; radius: 5
-                            color: main.stateColor
-                            anchors.centerIn: parent
-                            opacity: main.aiState === "listening" ? 1 : 0
-                            Behavior on opacity { NumberAnimation { duration: 200 } }
-                            OpacityAnimator {
-                                target: listenMouth
-                                running: main.aiState === "listening"
-                                loops: Animation.Infinite
-                                from: 0.4; to: 1.0
-                                duration: 700
-                                easing.type: Easing.InOutSine
-                            }
+                        Rectangle {                  // viền sáng bên trong, đổi màu theo trạng thái
+                            anchors.fill: parent
+                            anchors.margins: 3
+                            radius: parent.radius - 3
+                            color: "transparent"
+                            border.width: 1
+                            border.color: Qt.rgba(avatarai.faceColor.r, avatarai.faceColor.g, avatarai.faceColor.b, 0.28)
                         }
 
-                        // speaking: 4 thanh equalizer nhảy theo Timer + Behavior (mượt, không giật)
+                        // ── mắt ──
                         Row {
-                            id: mouthBars
-                            anchors.centerIn: parent
-                            spacing: 4
-                            opacity: main.aiState === "speaking" ? 1 : 0
-                            Behavior on opacity { NumberAnimation { duration: 200 } }
+                            id: eyesRow
+                            y: 16
+                            x: (parent.width - width) / 2 + avatarai.lookX
+                            spacing: 52
 
                             Repeater {
-                                model: 4
-                                delegate: Rectangle {
-                                    id: bar
-                                    width: 4; radius: 2
-                                    color: main.stateColor
-                                    property real target: 5
-                                    height: target
-                                    anchors.bottom: parent.bottom
-                                    Behavior on height { NumberAnimation { duration: 130; easing.type: Easing.OutQuad } }
+                                model: 2
+                                delegate: Item {
+                                    width: 14; height: 22
 
-                                    Timer {
-                                        interval: 120 + index * 20
-                                        running: main.aiState === "speaking"
-                                        repeat: true
-                                        onTriggered: bar.target = 4 + Math.random() * 14
+                                    Rectangle {      // glow neon
+                                        anchors.centerIn: eyeShape
+                                        width: eyeShape.width + 8
+                                        height: eyeShape.height + 8
+                                        radius: height / 2
+                                        color: avatarai.faceColor
+                                        opacity: 0.22
+                                    }
+                                    Rectangle {
+                                        id: eyeShape
+                                        anchors.centerIn: parent
+                                        width: 14
+                                        height: Math.max(2, avatarai.eyeH * avatarai.lid)
+                                        radius: Math.min(width, height) / 2
+                                        color: avatarai.faceColor
+                                    }
+                                }
+                            }
+                        }
+
+                        // ── miệng ──
+                        Item {
+                            id: mouth
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: 46
+                            width: 60; height: 26
+
+                            // miệng cười hình chữ D (nửa dưới của hình viên thuốc)
+                            Item {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: avatarai.mouthW
+                                height: avatarai.mouthH
+                                clip: true
+                                opacity: avatarai.st === "thinking" ? 0 : 1
+                                Behavior on opacity { NumberAnimation { duration: 150 } }
+
+                                Rectangle {
+                                    y: -parent.height
+                                    width: parent.width
+                                    height: parent.height * 2
+                                    radius: Math.min(width, height) / 2
+                                    color: avatarai.faceColor
+                                }
+                            }
+
+                            // 3 chấm nhảy khi đang suy nghĩ
+                            Row {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                y: 4
+                                spacing: 8
+                                opacity: avatarai.st === "thinking" ? 1 : 0
+                                Behavior on opacity { NumberAnimation { duration: 180 } }
+
+                                Repeater {
+                                    model: 3
+                                    delegate: Item {
+                                        width: 8; height: 16
+                                        Rectangle {
+                                            id: dot
+                                            width: 8; height: 8; radius: 4; y: 8
+                                            color: avatarai.faceColor
+                                            SequentialAnimation {
+                                                running: avatarai.st === "thinking"
+                                                loops: Animation.Infinite
+                                                PauseAnimation { duration: index * 140 }
+                                                NumberAnimation { target: dot; property: "y"; to: 1; duration: 220; easing.type: Easing.OutQuad }
+                                                NumberAnimation { target: dot; property: "y"; to: 8; duration: 220; easing.type: Easing.InQuad }
+                                                PauseAnimation { duration: (2 - index) * 140 + 160 }
+                                            }
+                                        }
                                     }
                                 }
                             }
