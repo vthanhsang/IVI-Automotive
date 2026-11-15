@@ -13,6 +13,7 @@ Window {
     // ── State ─────────────────────────────────────────────
     property bool showSplash:    true
     property bool diagnosticMode: false
+    property string currentPage: "home"
 
     Loader {
         id: splashLoader
@@ -54,6 +55,8 @@ Window {
 
             console.log("Selected page:", page)
 
+            mainRoot.currentPage = page
+
             if (page === "home") {
                 pageLoader.source =
                     Qt.resolvedUrl("pages/HomePage.qml")
@@ -75,8 +78,8 @@ Window {
             // }
 
             else if (page === "navigation") {
-                pageLoader.source =
-                    Qt.resolvedUrl("pages/NavigationPage.qml")
+                navLoader.active = true
+                pageLoader.source = ""
             }
 
             else if (page === "settings") {
@@ -140,5 +143,23 @@ Window {
                 })
             }
         }
+    }
+
+    // ── NavigationPage luôn sống (không bị hủy khi đổi page) ──
+    Loader {
+        id: navLoader
+
+        x: sideNavigation.width
+        y: 0
+
+        width: parent.width - sideNavigation.width
+        height: parent.height
+
+        source: Qt.resolvedUrl("pages/NavigationPage.qml")
+        active: false
+
+        visible: !mainRoot.showSplash
+                 && !mainRoot.diagnosticMode
+                 && mainRoot.currentPage === "navigation"
     }
 }

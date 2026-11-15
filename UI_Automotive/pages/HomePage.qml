@@ -310,6 +310,13 @@ Item {
         }
     }
 
+    //turn-by-turn guidance (từ Navigation)
+    NavGuidanceCard {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.top
+        anchors.topMargin: 36
+    }
+
     //cardstatus
     Item {
         id: cardstatus
@@ -330,10 +337,10 @@ Item {
             }
             StatusCard{
                 id:card2
-                iconSource: "../assets/images/home_icon/range_icon.svg"
+                iconSource: "../assets/images/home_icon/light.svg"
                 color_icon: "#00D9F2"
-                titleText: "Est. Range"
-                valueText: "380 km"
+                titleText: "Cabin Light"
+                valueText: "Light Off"
             }
             StatusCard{
                 id:card3
@@ -347,7 +354,7 @@ Item {
                 iconSource: "../assets/images/home_icon/climate_icon.svg"
                 color_icon: "#00D9F2"
                 titleText: "Climate Control"
-                valueText: "21.5°C Auto"
+                valueText: "21.5°C"
             }
         }
     }

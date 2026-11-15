@@ -27,7 +27,9 @@ SOURCES += \
     controllers/MusicController.cpp \
     controllers/WeatherController.cpp \
     controllers/AIAssistantController.cpp \
-    controllers/AIWebSocketClient.cpp
+    controllers/AIWebSocketClient.cpp \
+    controllers/PhotonGeocoder.cpp \
+    controllers/NavigationState.cpp
 
 HEADERS += \
     languages/LanguageManager.h \
@@ -37,7 +39,9 @@ HEADERS += \
     controllers/MusicController.h \
     controllers/WeatherController.h \
     controllers/AIAssistantController.h \
-    controllers/AIWebSocketClient.h
+    controllers/AIWebSocketClient.h \
+    controllers/PhotonGeocoder.h \
+    controllers/NavigationState.h
 
 RESOURCES += qml.qrc
 

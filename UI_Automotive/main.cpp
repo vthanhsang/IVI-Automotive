@@ -8,6 +8,8 @@
 #include "controllers/MusicController.h"
 #include "controllers/WeatherController.h"
 #include "controllers/AIAssistantController.h"
+#include "controllers/PhotonGeocoder.h"
+#include "controllers/NavigationState.h"
 
 int main(int argc, char *argv[])
 {
@@ -24,8 +26,6 @@ int main(int argc, char *argv[])
     //theme manager
     ThemeManager themeManager;
 
-    //backlight
-    // DisplayController displayController;
 
     //monitor
     SystemMonitor systemMonitor;
@@ -35,7 +35,9 @@ int main(int argc, char *argv[])
 
     WeatherController weatherController;
 
-//    QtWebEngine::initialize();
+    //navigation guidance (NavigationPage ghi, HomePage đọc)
+    NavigationState navigationState;
+
 
     QQmlApplicationEngine engine;
 
@@ -46,22 +48,20 @@ int main(int argc, char *argv[])
     qmlRegisterSingletonType(
         QUrl(QStringLiteral("qrc:/theme/Theme.qml")),
         "theme", 1, 0, "Theme"
-    );
+        );
 
     engine.rootContext()->setContextProperty(
         "languageManager",
         &languageManager
-    );
+        );
 
     engine.rootContext()->setContextProperty(
         "themeManager",
         &themeManager
-    );
+        );
 
-    // engine.rootContext()->setContextProperty(
-    //     "displayController",
-    //     &displayController
-    //     );
+    qmlRegisterType<PhotonGeocoder>("IVI.Services", 1, 0, "PhotonGeocoder");
+
 
     engine.rootContext()->setContextProperty(
         "systemMonitor",
@@ -72,6 +72,11 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty(
         "weatherController",
         &weatherController
+        );
+
+    engine.rootContext()->setContextProperty(
+        "navigationState",
+        &navigationState
         );
 
 

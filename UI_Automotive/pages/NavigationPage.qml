@@ -3,6 +3,7 @@ import QtQuick.Controls
 import QtLocation
 import QtPositioning
 import theme
+import IVI.Services 1.0          // PhotonGeocoder (registered in main.cpp)
 import "../components"
 Item {
     id: navPage
@@ -12,6 +13,7 @@ Item {
     property var currentPos: QtPositioning.coordinate(16.02792, 108.2382) // Đà Nẵng
     property var destPos: QtPositioning.coordinate(0, 0)
     property bool hasRoute: false
+    property bool hasDest: false        // đã chọn điểm đến → hiện marker (kể cả khi route chưa tính xong)
     property bool isNavigating: false
     property real mockT: 0
     property string distanceText: ""
@@ -31,6 +33,16 @@ Item {
     property string maneuverLabel: ""
     property string maneuverIcon: ""
 
+    // ── Đường xanh: chỉ vẽ phần CÒN LẠI phía trước xe ──────
+    property var  routePathCoords: []   // toàn bộ coordinate của route (JS array)
+    property var  drawPath: []          // phần đang vẽ (bind vào 2 MapPolyline)
+    property real trimMs: 0             // throttle cập nhật đường xanh
+
+    // ── Chọn điểm đến bằng cách chạm lên map ──────────────
+    property bool hasPick: false
+    property var  pickPos: QtPositioning.coordinate(0, 0)
+    property bool autoStart: false      // "Go here" → route xong tự chạy luôn
+
     // ── OSM Plugin ────────────────────────────────────────
     //
     // Qt6: Không dùng PluginParameter ở đây.
@@ -38,11 +50,49 @@ Item {
     Plugin {
         id: mapPlugin
         name: "osm"
+        PluginParameter {
+                name: "osm.useragent"
+                value: "IVI-Automotive"
+            }
+
+        PluginParameter {
+                name: "osm.mapping.custom.host"
+                value: "https://tile.openstreetmap.org/"
+            }
     }
 
     // ── Custom Geocode ListModel ──────────────────────────
     ListModel {
         id: geocodeListModel
+    }
+
+    // ── Photon geocoder (C++ / QNetworkAccessManager) ─────
+    PhotonGeocoder {
+        id: photon
+
+        // Thiết bị chưa có SSL → HTTP. Đổi thành "https://photon.komoot.io"
+        // khi Qt TLS/OpenSSL chạy được.
+        baseUrl: "http://photon.komoot.io"
+        limit: 5
+
+        onResultsReady: function(results) {
+            geocodeListModel.clear()
+
+            for (var i = 0; i < results.length; i++)
+                geocodeListModel.append(results[i])   // {mainText, subText, lat, lon}
+
+            if (results.length > 0) {
+                searchList.visible = true
+            } else {
+                statusText.text = "No results found"
+                statusText.visible = true
+            }
+        }
+
+        onSearchFailed: function(message) {
+            statusText.text = message
+            statusText.visible = true
+        }
     }
 
     // ── RouteModel ────────────────────────────────────────
@@ -70,8 +120,15 @@ Item {
                     navPage.timeText     = formatTime(route.travelTime)
                     navPage.buildRouteData(route)   // ← maneuver + dữ liệu tiến độ
                     map.fitViewportToMapItems()
+
+                    // "Go here" từ map → route tính xong là chạy luôn
+                    if (navPage.autoStart) {
+                        navPage.autoStart = false
+                        navPage.startNavigation()
+                    }
                 }
                 else if (status === RouteModel.Error) {
+                    navPage.autoStart = false
                     statusText.text    = "Route error: " + errorString
                     statusText.visible = true
                 }
@@ -87,6 +144,10 @@ Item {
         zoomLevel: 14
         copyrightsVisible: false
 
+        activeMapType: map.supportedMapTypes[
+               map.supportedMapTypes.length - 1
+        ]
+
         // Tắt gesture khi đang navigate để không bị lệch
         // gesture.enabled: !navPage.isNavigating
 
@@ -96,9 +157,7 @@ Item {
             visible: navPage.hasRoute
             line.color: "#2F80ED"
             line.width: 6
-            path: routeModel.count > 0
-                  ? routeModel.get(0).path
-                  : []
+            path: navPage.drawPath
         }
         WheelHandler {
             onWheel: function(event) {
@@ -134,15 +193,26 @@ Item {
             }
         }
 
+        // ── Chạm map để chọn điểm đến (tắt khi đang dẫn đường)
+        // Kéo map (DragHandler) vượt ngưỡng thì tap tự hủy → không chọn nhầm khi pan.
+        TapHandler {
+            id: mapTapHandler
+
+            enabled: !navPage.isNavigating
+            acceptedButtons: Qt.LeftButton
+
+            onTapped: function(eventPoint, button) {
+                navPage.pickOnMap(map.toCoordinate(eventPoint.position))
+            }
+        }
+
         // ── Route outline (shadow)
         MapPolyline {
             id: routeLineShadow
             visible: navPage.hasRoute
             line.color: "#1a4a8a"
             line.width: 10
-            path: routeModel.count > 0
-                  ? routeModel.get(0).path
-                  : []
+            path: navPage.drawPath
             z: routeLine.z - 1
         }
 
@@ -225,12 +295,60 @@ Item {
             }
         }
 
-        // ── Destination marker
+        // ── Pick marker (điểm vừa chạm trên map, chưa xác nhận đi)
+        MapQuickItem {
+            id: pickMarker
+
+            coordinate: navPage.pickPos
+            visible: navPage.hasPick
+
+            anchorPoint.x: 14
+            anchorPoint.y: 36
+
+            z: 10
+
+            sourceItem: Item {
+                width: 28
+                height: 36
+
+                Rectangle {
+                    width: 28
+                    height: 28
+                    radius: 14
+
+                    color: "#f59e0b"
+                    border.color: "#ffffff"
+                    border.width: 2
+
+                    anchors.top: parent.top
+
+                    Text {
+                        text: "●"
+                        color: "#ffffff"
+                        font.pixelSize: 12
+                        anchors.centerIn: parent
+                    }
+                }
+
+                Rectangle {
+                    width: 4
+                    height: 10
+
+                    color: "#f59e0b"
+                    radius: 2
+
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom
+                }
+            }
+        }
+
+        // ── Destination marker (hiện ngay khi chọn kết quả tìm kiếm)
         MapQuickItem {
             id: destMarker
 
             coordinate: navPage.destPos
-            visible: navPage.hasRoute
+            visible: navPage.hasDest
 
             anchorPoint.x: 14
             anchorPoint.y: 36
@@ -645,6 +763,109 @@ Item {
         }
     }
 
+    // ── PICK CONFIRM CARD ─────────────────────────────────
+    // Hiện sau khi chạm map: "Go here" → route + tự chạy, ✕ → bỏ chọn
+    Rectangle {
+        id: pickCard
+
+        width: 340
+        height: 76
+        radius: 14
+
+        visible: navPage.hasPick && !navPage.isNavigating
+
+        color: "#cc0c0f1a"
+
+        border.color: "#33ffffff"
+        border.width: 1
+
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 20
+        anchors.horizontalCenter: parent.horizontalCenter
+
+        z: 55
+
+        // Chặn tap xuyên xuống map (không đổi điểm chọn khi chạm vào card)
+        MouseArea {
+            anchors.fill: parent
+        }
+
+        Column {
+            anchors.left: parent.left
+            anchors.leftMargin: 14
+            anchors.verticalCenter: parent.verticalCenter
+
+            spacing: 3
+
+            Text {
+                text: "Selected location"
+                color: "#8a94a6"
+                font.pixelSize: 10
+            }
+
+            Text {
+                text: navPage.pickPos.latitude.toFixed(5) + ", " +
+                      navPage.pickPos.longitude.toFixed(5)
+                color: "#ffffff"
+                font.pixelSize: 13
+                font.bold: true
+            }
+        }
+
+        Rectangle {
+            id: pickCancel
+
+            width: 40
+            height: 40
+            radius: 10
+
+            color: "#1a2035"
+
+            anchors.right: parent.right
+            anchors.rightMargin: 10
+            anchors.verticalCenter: parent.verticalCenter
+
+            Text {
+                text: "✕"
+                color: "#c8d0de"
+                font.pixelSize: 18
+                anchors.centerIn: parent
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: navPage.hasPick = false
+            }
+        }
+
+        Rectangle {
+            id: pickGo
+
+            width: 92
+            height: 40
+            radius: 10
+
+            color: "#2F80ED"
+
+            anchors.right: pickCancel.left
+            anchors.rightMargin: 8
+            anchors.verticalCenter: parent.verticalCenter
+
+            Text {
+                text: "▶ Go here"
+                color: "#ffffff"
+                font.pixelSize: 12
+                font.bold: true
+                anchors.centerIn: parent
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: navPage.goToPick()
+            }
+        }
+    }
+
     // ── ROUTE INFO CARD ───────────────────────────────────
     Rectangle {
         id: routeInfoCard
@@ -773,9 +994,7 @@ Item {
                 Text {
                     text: navPage.isNavigating
                           ? "■ Stop navigation"
-                          : (mockDriveAnim.paused
-                             ? "▶ Resume navigation"
-                             : "▶ Start navigation")
+                          : "▶ Start navigation"
 
                     color: navPage.isNavigating
                            ? "#ef4444"
@@ -818,6 +1037,12 @@ Item {
             if (navPage.isNavigating && navPage.mockT >= 0.999)
                 navPage.arriveAtDestination()
         }
+    }
+
+    // Page bị hủy → không để Home hiển thị chỉ đường "ma"
+    Component.onDestruction: {
+        if (typeof navigationState !== "undefined")
+            navigationState.reset()
     }
 
     onMockTChanged: {
@@ -940,6 +1165,7 @@ Item {
 
     // ── FUNCTIONS ─────────────────────────────────────────
 
+    // Tìm kiếm qua Photon (C++). Kết quả quay về photon.onResultsReady / onSearchFailed
     function doSearch() {
         var q = searchInput.text.trim()
 
@@ -951,91 +1177,28 @@ Item {
 
         geocodeListModel.clear()
 
-        var req = new XMLHttpRequest()
-
-        // HTTP-only (thiết bị không có SSL)
-        var url =
-            "http://nominatim.openstreetmap.org/search" +
-            "?format=json" +
-            "&addressdetails=1" +
-            "&limit=5" +
-            "&q=" +
-            encodeURIComponent(q)
-
-        req.open("GET", url)
-
-        req.setRequestHeader(
-            "User-Agent",
-            "IVIScreen/1.0 (QtLocation HTTP Fix)"
-        )
-
-        req.onreadystatechange = function() {
-            if (req.readyState === XMLHttpRequest.DONE) {
-
-                if (req.status === 200) {
-
-                    var resp = JSON.parse(req.responseText)
-
-                    if (resp.length > 0) {
-
-                        for (var i = 0; i < resp.length; i++) {
-
-                            var item = resp[i]
-                            var addr = item.address || {}
-
-                            var mainName =
-                                item.name ||
-                                item.display_name ||
-                                ""
-
-                            var subName = ""
-
-                            if (
-                                item.display_name &&
-                                item.display_name !== mainName
-                            ) {
-                                subName = item.display_name
-                            } else if (addr.country) {
-                                subName = addr.country
-                            }
-
-                            geocodeListModel.append({
-                                "mainText": mainName,
-                                "subText": subName,
-                                "lat": parseFloat(item.lat),
-                                "lon": parseFloat(item.lon)
-                            })
-                        }
-
-                        searchList.visible = true
-
-                    } else {
-
-                        statusText.text = "No results found"
-                        statusText.visible = true
-                    }
-
-                } else {
-
-                    statusText.text =
-                        "Geocode error: " + req.status
-
-                    statusText.visible = true
-                }
-            }
-        }
-
-        req.send()
+        // Truyền vị trí hiện tại để Photon ưu tiên kết quả gần xe
+        photon.search(q, navPage.currentPos.latitude, navPage.currentPos.longitude)
     }
 
     function selectDestination(coord, name) {
-        // Đang dẫn đường mà chọn đích mới → dừng dẫn đường cũ
+        // Hủy search đang chạy (nếu có)
+        photon.cancel()
+
+        // Đang dẫn đường mà chọn đích mới → hủy chuyến đi cũ
         if (navPage.isNavigating)
             stopNavigation()
+
+        navPage.hasPick = false
 
         navPage.destPos  = coord
         navPage.destName = name
         searchInput.text = name
+
+        // Hiện marker + dời map tới điểm được chọn
+        navPage.hasDest = true
+        map.center = coord
+        map.zoomLevel = 16
 
         // 1. Ẩn route cũ ngay lập tức
         navPage.hasRoute = false
@@ -1055,34 +1218,25 @@ Item {
 
     function startNavigation() {
         navPage.isNavigating = true
+        navPage.manPtr = 0
+        navPage.trimMs = 0
+        navPage.mockT = 0
 
-        if (mockDriveAnim.paused) {
-            // Đang dừng giữa đường → đi tiếp từ vị trí hiện tại
-            mockDriveAnim.resume()
-        } else {
-            navPage.manPtr = 0
-            navPage.mockT = 0
-            mockDriveAnim.restart()
-        }
+        mockDriveAnim.restart()
+
+        publishGuidance()
     }
 
-    function stopNavigation() {
+    // Xóa toàn bộ chuyến đi: route, đường xanh, marker đích/chọn, maneuver, text tìm kiếm.
+    // Xe giữ nguyên vị trí hiện tại (currentPos).
+    function resetTrip() {
         navPage.isNavigating = false
-
-        // pause (không stop) để giữ nguyên mockT / vị trí / maneuver
-        if (mockDriveAnim.running)
-            mockDriveAnim.pause()
-
-        map.center = navPage.currentPos
-        map.zoomLevel = 14
-    }
-
-    // Đến nơi: dừng, xoá đường đi + marker đích + thông tin maneuver
-    function arriveAtDestination() {
-        navPage.isNavigating = false
+        navPage.autoStart = false
         mockDriveAnim.stop()
 
         navPage.hasRoute = false
+        navPage.hasDest = false
+        navPage.hasPick = false
         routeModel.reset()
         clearRouteData()
 
@@ -1090,9 +1244,41 @@ Item {
         navPage.distanceText = ""
         navPage.timeText = ""
 
-        // Xoá text tìm kiếm (onTextChanged sẽ ẩn statusText) rồi mới hiện thông báo
         searchInput.text = ""
         searchList.visible = false
+
+        publishGuidance()   // isNavigating = false → Home ẩn thẻ chỉ đường
+    }
+
+    // Stop = HỦY hẳn chuyến đi tới điểm đã chọn (không còn pause/resume)
+    function stopNavigation() {
+        resetTrip()
+
+        map.center = navPage.currentPos
+        map.zoomLevel = 14
+    }
+
+    // Chạm map → đặt điểm chọn (chưa đi, chờ bấm "Go here")
+    function pickOnMap(coord) {
+        searchList.visible = false
+        statusText.visible = false
+
+        navPage.pickPos = coord
+        navPage.hasPick = true
+    }
+
+    // "Go here": đặt làm đích, tính route, route xong tự chạy
+    function goToPick() {
+        var c = navPage.pickPos
+
+        selectDestination(c, "Selected location")
+        navPage.autoStart = true   // đặt SAU selectDestination (nó reset flag qua stopNavigation)
+    }
+
+    // Đến nơi: dừng, xoá đường đi + marker đích + thông tin maneuver
+    function arriveAtDestination() {
+        // Xoá text tìm kiếm (onTextChanged sẽ ẩn statusText) rồi mới hiện thông báo
+        resetTrip()
 
         statusText.text = "You have arrived"
         statusText.visible = true
@@ -1100,6 +1286,22 @@ Item {
 
         map.center = navPage.currentPos
         map.zoomLevel = 16
+    }
+
+    // Đẩy hướng dẫn hiện tại sang NavigationState để Home hiển thị.
+    // Gọi mỗi frame được — C++ chỉ emit khi giá trị đổi.
+    function publishGuidance() {
+        if (typeof navigationState === "undefined")
+            return
+
+        navigationState.setGuidance(
+            navPage.isNavigating,
+            navPage.maneuverIcon,
+            navPage.maneuverLabel,
+            navPage.maneuverDistText,
+            navPage.distanceText,
+            navPage.timeText
+        )
     }
 
     function formatDistance(meters) {
@@ -1127,6 +1329,10 @@ Item {
         // Route mới / đã đến nơi → bỏ trạng thái pause, lần Start sau sẽ chạy từ đầu route mới
         mockDriveAnim.stop()
         mockT = 0
+
+        drawPath = []
+        routePathCoords = []
+        trimMs = 0
 
         routeLat = []
         routeLon = []
@@ -1198,8 +1404,10 @@ Item {
         var lat = new Array(n)
         var lon = new Array(n)
         var cum = new Array(n)
+        var coords = new Array(n)   // bản sao JS thuần để slice/concat khi cắt đường xanh
 
         for (var i = 0; i < n; i++) {
+            coords[i] = path[i]
             lat[i] = path[i].latitude
             lon[i] = path[i].longitude
         }
@@ -1261,6 +1469,10 @@ Item {
 
         console.log("NavigationPage: maneuvers =", list.length, " pathPoints =", n)
 
+        routePathCoords = coords
+        drawPath = coords          // ban đầu vẽ cả route; khi chạy sẽ cắt dần
+        trimMs = 0
+
         routeLat = lat
         routeLon = lon
         routeCum = cum
@@ -1294,6 +1506,8 @@ Item {
         maneuverDistText = formatManeuverDistance(dist)
         maneuverLabel = info.label
         maneuverIcon = info.icon
+
+        publishGuidance()
     }
 
     // d = quãng đường đã đi dọc path (m): cập nhật vị trí, km/phút còn lại, maneuver
@@ -1327,6 +1541,14 @@ Item {
             routeLon[lo] + (routeLon[hi] - routeLon[lo]) * t
         )
         map.center = currentPos
+
+        // Cắt đường xanh: chỉ vẽ từ xe tới đích (đoạn đã đi qua bị xóa).
+        // Throttle ~300 ms để không dựng lại polyline mỗi frame trên Pi.
+        var now = Date.now()
+        if (now - trimMs >= 300) {
+            trimMs = now
+            drawPath = [currentPos].concat(routePathCoords.slice(hi))
+        }
 
         // Km + phút còn lại
         var ratio = (routeTotalDist - d) / routeTotalDist
