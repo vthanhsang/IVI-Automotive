@@ -22,6 +22,7 @@ Item {
 
         border.width: 1
         border.color: Theme.cardBorder
+        opacity: 0.6
 
         radius: 16
     }

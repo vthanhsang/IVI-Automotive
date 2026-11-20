@@ -25,6 +25,7 @@
             <file>components/KeyButton.qml</file>
             <file>components/Keyboard.qml</file>
             <file>components/NavGuidanceCard.qml</file>
+            <file>components/RoadLines.qml</file>
 
             <file>animations/SplashScreen.qml</file>
 
@@ -56,6 +57,10 @@
             <file>assets/images/home_icon/carblur_icon.png</file>
             <file>assets/images/home_icon/battery_icon.svg</file>
             <file>assets/images/home_icon/light.svg</file>
+            <file>assets/images/home_icon/back1.png</file>
+            <file>assets/images/home_icon/back2.png</file>
+            <file>assets/images/home_icon/back3.png</file>
+            <file>assets/images/home_icon/back4.png</file>
 
             <file>assets/images/setting_icon/auto_icon.svg</file>
             <file>assets/images/setting_icon/bright_left_icon.svg</file>
