@@ -472,61 +472,80 @@ Item {
                                  }
                              }
 
+                            Item {
+                                id: languagequick
 
-                                Item {
-                                    id: languagequick
+                                width: 213.33
+                                height: 27
 
-                                    width: 213.33
-                                    height: 27
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                anchors.top: parent.top
+                                anchors.topMargin: 125
 
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    anchors.top: parent.top
-                                    anchors.topMargin: 125
+                                Row {
+                                    anchors.fill: parent
+                                    spacing: 10
 
-                                    Row {
-                                        anchors.fill: parent
-                                        spacing: 10
+                                    // Vietnamese
+                                    Rectangle {
+                                        width: (parent.width - 10) / 2
+                                        height: 27
+                                        color: Theme.languagecolor
+                                        border.width: 1
+                                        border.color: Theme.card_status_stroke
+                                        radius: 8
 
-                                        Rectangle {
-                                            width: (parent.width - 10) / 2
-                                            height: 27
-                                            color: Theme.languagecolor
-                                            border.width: 1
-                                            border.color: Theme.card_status_stroke
-                                            radius: 8
-
-                                            Text {
-                                                id: textvn
-                                                text: {
-                                                    languageRevision
-                                                    return qsTr("Vietnamese")
-                                                }
-                                                color: Theme.text_color
-                                                font.pixelSize: 12
-                                                anchors.centerIn: parent
-                                            }
+                                        Text {
+                                            text: qsTr("Vietnamese")
+                                            color: Theme.text_color
+                                            font.pixelSize: 12
+                                            anchors.centerIn: parent
                                         }
 
-                                        Rectangle {
-                                            width: (parent.width - 10) / 2
-                                            height: 27
-                                            color: Theme.languagecolor
-                                            border.color: Theme.card_status_stroke
-                                            radius: 8
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
 
-                                            Text {
-                                                id: texten
-                                                text: {
-                                                    languageRevision
-                                                    return qsTr("English")
-                                                }
-                                                color: Theme.text_color
-                                                font.pixelSize: 12
-                                                anchors.centerIn: parent
+                                            onClicked: {
+                                                languageManager.setLanguage("vi")
+
+                                                langDropdown.isOpen = false
+
+                                                console.log("Quick language selected: Vietnamese")
                                             }
                                         }
                                     }
 
+                                    // English
+                                    Rectangle {
+                                        width: (parent.width - 10) / 2
+                                        height: 27
+                                        color: Theme.languagecolor
+                                        border.width: 1
+                                        border.color: Theme.card_status_stroke
+                                        radius: 8
+
+                                        Text {
+                                            text: qsTr("English")
+                                            color: Theme.text_color
+                                            font.pixelSize: 12
+                                            anchors.centerIn: parent
+                                        }
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+
+                                            onClicked: {
+                                                languageManager.setLanguage("en")
+
+                                                langDropdown.isOpen = false
+
+                                                console.log("Quick language selected: English")
+                                            }
+                                        }
+                                    }
+                                }
                             }
 
                         }
