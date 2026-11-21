@@ -694,12 +694,12 @@ Item {
     }
 
     // ── NEXT MANEUVER BANNER ──────────────────────────────
-    // Hiển thị dạng: "500 m → Rẽ trái"
+
     Rectangle {
         id: maneuverCard
 
         width: 400
-        height: 64
+        height: 76              // tăng từ 64 để đủ chỗ cho 2 dòng
         radius: 14
 
         visible: navPage.hasRoute && navPage.maneuverLabel.length > 0
@@ -719,9 +719,9 @@ Item {
         Rectangle {
             id: maneuverIconBg
 
-            width: 44
-            height: 44
-            radius: 22
+            width: 48
+            height: 48
+            radius: 24
 
             color: "#990d2240"
 
@@ -729,7 +729,7 @@ Item {
             border.width: 1
 
             anchors.left: parent.left
-            anchors.leftMargin: 12
+            anchors.leftMargin: 14
             anchors.verticalCenter: parent.verticalCenter
 
             Text {
@@ -737,29 +737,48 @@ Item {
 
                 color: "#2F80ED"
 
-                font.pixelSize: 26
+                font.pixelSize: 28
                 font.bold: true
 
                 anchors.centerIn: parent
             }
         }
 
-        Text {
+        Column {
             anchors.left: maneuverIconBg.right
             anchors.leftMargin: 12
             anchors.right: parent.right
-            anchors.rightMargin: 12
+            anchors.rightMargin: 14
             anchors.verticalCenter: parent.verticalCenter
 
-            text: navPage.maneuverDistText + " → " + navPage.maneuverLabel
+            spacing: 2
 
-            color: "#ffffff"
+            // "500 m  Rẽ trái"
+            Text {
+                width: parent.width
 
-            font.pixelSize: 18
-            horizontalAlignment: Text.AlignHCenter
-            font.bold: true
+                text: navPage.maneuverDistText + "  " + navPage.maneuverLabel
 
-            elide: Text.ElideRight
+                color: "#fff"
+
+                font.pixelSize: 20
+                font.bold: true
+
+                elide: Text.ElideRight
+            }
+
+            // "12.3 km  ·  25 min"
+            Text {
+                width: parent.width
+
+                text: navPage.distanceText + "  ·  " + navPage.timeText
+
+                color: "#fff"
+
+                font.pixelSize: 13
+
+                elide: Text.ElideRight
+            }
         }
     }
 
@@ -1363,20 +1382,20 @@ Item {
     // 6 UTurnRight, 7 UTurnLeft, 8 HardLeft, 9 Left, 10 LightLeft, 11 BearLeft
     function maneuverInfo(dir, isArrive, raw) {
         if (isArrive)
-            return { icon: "⚑", label: "Đến nơi" }
+            return { icon: "⚑", label: "You have arrived" }
 
         switch (dir) {
-        case 1:  return { icon: "↑", label: "Đi thẳng" }
-        case 2:  return { icon: "↗", label: "Chếch phải" }
-        case 3:  return { icon: "↗", label: "Rẽ nhẹ phải" }
-        case 4:  return { icon: "→", label: "Rẽ phải" }
-        case 5:  return { icon: "↘", label: "Rẽ gấp phải" }
-        case 6:  return { icon: "↷", label: "Quay đầu" }
-        case 7:  return { icon: "↶", label: "Quay đầu" }
-        case 8:  return { icon: "↙", label: "Rẽ gấp trái" }
-        case 9:  return { icon: "←", label: "Rẽ trái" }
-        case 10: return { icon: "↖", label: "Rẽ nhẹ trái" }
-        case 11: return { icon: "↖", label: "Chếch trái" }
+        case 1:  return { icon: "↑", label: "Go straight" }
+        case 2:  return { icon: "↗", label: "Slight right" }
+        case 3:  return { icon: "↗", label: "Turn slightly right" }
+        case 4:  return { icon: "→", label: "Turn right" }
+        case 5:  return { icon: "↘", label: "Sharp right" }
+        case 6:  return { icon: "↷", label: "Make a U-turn" }
+        case 7:  return { icon: "↶", label: "Make a U-turn" }
+        case 8:  return { icon: "↙", label: "Sharp left" }
+        case 9:  return { icon: "←", label: "Turn left" }
+        case 10: return { icon: "↖", label: "Turn slightly left" }
+        case 11: return { icon: "↖", label: "Slight left" }
         default:
             // Rotary/merge... engine không có hướng → dùng text gốc của engine
             return { icon: "↑", label: (raw && raw.length > 0) ? raw : "Đi thẳng" }

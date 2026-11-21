@@ -64,7 +64,7 @@ Item {
         Text {
             width: parent.width
 
-            text: navigationState.maneuverDistance + " → " + navigationState.maneuverLabel
+            text: navigationState.maneuverDistance + "  " + navigationState.maneuverLabel
             color: Theme.homeTextPrimary
 
             font.pixelSize: 20
