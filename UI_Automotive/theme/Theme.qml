@@ -68,12 +68,12 @@ QtObject {
 
 
     // ── GLOBAL ─────────────────────────────────────────
-    readonly property string background:       isDark ? "#000000" : "#F3F4F6"
+    readonly property string background:       isDark ? "#0A0E14" : "#F3F4F6"
     readonly property string text_color:              isDark ? "#FFFFFF" : "#000000"
 
     // ── NAV colors ──────────────────────────────────────
-    readonly property string navBackground:        isDark ? "#110E15" : "#E5E7EB"
-    readonly property string navButton:            isDark ? "#110E15" : "#E5E7EB"
+    readonly property string navBackground:        isDark ? "#0A0E14" : "#E5E7EB"
+    readonly property string navButton:            isDark ? "#0A0E14" : "#E5E7EB"
     readonly property string navButtonSelected:    "#2F80ED"          // giữ nguyên cả 2 theme
     readonly property string navIcon:              isDark ? "#8A94A6" : "#6B7280"
     readonly property string navIconSelected:      "#FFFFFF"
@@ -100,7 +100,7 @@ QtObject {
     readonly property string aiBackgroundimg:  isDark ? "#2A2636" : "#EDF1F5"
 
     // ── Settings page colors ──────────────────────────────
-    readonly property string card_status_background:       isDark ? "#14111B" : "#FFFFFF"
+    readonly property string card_status_background:       isDark ? "#182131" : "#FFFFFF"
     readonly property string card_status_stroke:       isDark ? "#2A2636" : "#E5E7EB"
     readonly property string button_selected:       "#2F80ED" //both
     readonly property string button_normal_stroke:       isDark? "#2A2636" : "#E5E7EB"
