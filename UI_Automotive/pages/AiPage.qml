@@ -49,6 +49,105 @@ Item{
             font.bold: true
 
         }
+        // ── TEST PANEL ─────────────────────────────────────
+        Column {
+            anchors.top: parent.top
+            anchors.right: parent.right
+            spacing: 8
+
+            // Hàng trạng thái: chấm kết nối + trạng thái + mode
+            Row {
+                spacing: 8
+                anchors.right: parent.right
+                Rectangle {
+                    width: 10; height: 10; radius: 5
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: aiAssistant.connected ? "#22C55E" : "#EF4444"
+                }
+                Text {
+                    color: Theme.text_color; font.pixelSize: 12
+                    text: main.stateLabel + "  |  " + aiAssistant.mode
+                }
+            }
+
+            // Thanh mic level
+            Rectangle {
+                width: 220; height: 8; radius: 4
+                anchors.right: parent.right
+                color: "#1c1e2e"
+                Rectangle {
+                    width: parent.width * aiAssistant.level
+                    height: parent.height; radius: 4
+                    color: aiAssistant.level > 0.6 ? "#EF4444" : "#22C55E"
+                }
+            }
+
+            // Các nút
+            Row {
+                spacing: 8
+                anchors.right: parent.right
+
+                // Kết nối / kết nối lại
+                Rectangle {
+                    width: 100; height: 34; radius: 17
+                    color: aiAssistant.connected ? "#1c1e2e" : "#2F80ED"
+                    border.width: 1; border.color: "#333"
+                    Text {
+                        anchors.centerIn: parent; color: "#fff"; font.pixelSize: 12
+                        text: aiAssistant.connected ? qsTr("Connected") : qsTr("Connect")
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: if (!aiAssistant.connected) aiAssistant.connectToServer()
+                    }
+                }
+
+                // Auto listen (VAD)
+                Rectangle {
+                    width: 100; height: 34; radius: 17
+                    color: aiAssistant.listening ? "#22C55E" : "#1c1e2e"
+                    border.width: 1; border.color: "#333"
+                    Text {
+                        anchors.centerIn: parent; color: "#fff"; font.pixelSize: 12
+                        text: aiAssistant.listening ? qsTr("Auto: ON") : qsTr("Auto: OFF")
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: aiAssistant.toggleListening()
+                    }
+                }
+
+                // Hold to talk
+                Rectangle {
+                    id: pttBtn
+                    width: 110; height: 34; radius: 17
+                    color: aiAssistant.stateName === "recording" ? "#EF4444" : "#2F80ED"
+                    border.width: 1; border.color: "#333"
+                    Text {
+                        anchors.centerIn: parent; color: "#fff"; font.pixelSize: 12
+                        text: aiAssistant.stateName === "recording"
+                              ? qsTr("Recording...") : qsTr("Hold to talk")
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onPressed:  aiAssistant.pressToTalk()
+                        onReleased: aiAssistant.releaseToTalk()
+                        onCanceled: aiAssistant.releaseToTalk()
+                    }
+                }
+            }
+
+            // Lỗi (nếu có)
+            Text {
+                visible: aiAssistant.errorMessage !== ""
+                anchors.right: parent.right
+                width: 300
+                horizontalAlignment: Text.AlignRight
+                wrapMode: Text.WordWrap
+                color: "#EF4444"; font.pixelSize: 11
+                text: aiAssistant.errorMessage
+            }
+        }
     }
     //content bot
     Item {
@@ -57,6 +156,9 @@ Item{
         height: 455
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: header.bottom
+        anchors.topMargin: 50
+
+
 
         // aiState suy ra từ controller thật
         property string aiState: {
@@ -455,334 +557,8 @@ Item{
             Behavior on opacity { NumberAnimation { duration: 250 } }
         }
 
-        // ── TEST PANEL ─────────────────────────────────────
-        Column {
-            anchors.top: parent.top
-            anchors.right: parent.right
-            spacing: 8
-
-            // Hàng trạng thái: chấm kết nối + trạng thái + mode
-            Row {
-                spacing: 8
-                anchors.right: parent.right
-                Rectangle {
-                    width: 10; height: 10; radius: 5
-                    anchors.verticalCenter: parent.verticalCenter
-                    color: aiAssistant.connected ? "#22C55E" : "#EF4444"
-                }
-                Text {
-                    color: Theme.text_color; font.pixelSize: 12
-                    text: main.stateLabel + "  |  " + aiAssistant.mode
-                }
-            }
-
-            // Thanh mic level
-            Rectangle {
-                width: 220; height: 8; radius: 4
-                anchors.right: parent.right
-                color: "#1c1e2e"
-                Rectangle {
-                    width: parent.width * aiAssistant.level
-                    height: parent.height; radius: 4
-                    color: aiAssistant.level > 0.6 ? "#EF4444" : "#22C55E"
-                }
-            }
-
-            // Các nút
-            Row {
-                spacing: 8
-                anchors.right: parent.right
-
-                // Kết nối / kết nối lại
-                Rectangle {
-                    width: 100; height: 34; radius: 17
-                    color: aiAssistant.connected ? "#1c1e2e" : "#2F80ED"
-                    border.width: 1; border.color: "#333"
-                    Text {
-                        anchors.centerIn: parent; color: "#fff"; font.pixelSize: 12
-                        text: aiAssistant.connected ? qsTr("Connected") : qsTr("Connect")
-                    }
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: if (!aiAssistant.connected) aiAssistant.connectToServer()
-                    }
-                }
-
-                // Auto listen (VAD)
-                Rectangle {
-                    width: 100; height: 34; radius: 17
-                    color: aiAssistant.listening ? "#22C55E" : "#1c1e2e"
-                    border.width: 1; border.color: "#333"
-                    Text {
-                        anchors.centerIn: parent; color: "#fff"; font.pixelSize: 12
-                        text: aiAssistant.listening ? qsTr("Auto: ON") : qsTr("Auto: OFF")
-                    }
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: aiAssistant.toggleListening()
-                    }
-                }
-
-                // Hold to talk
-                Rectangle {
-                    id: pttBtn
-                    width: 110; height: 34; radius: 17
-                    color: aiAssistant.stateName === "recording" ? "#EF4444" : "#2F80ED"
-                    border.width: 1; border.color: "#333"
-                    Text {
-                        anchors.centerIn: parent; color: "#fff"; font.pixelSize: 12
-                        text: aiAssistant.stateName === "recording"
-                              ? qsTr("Recording...") : qsTr("Hold to talk")
-                    }
-                    MouseArea {
-                        anchors.fill: parent
-                        onPressed:  aiAssistant.pressToTalk()
-                        onReleased: aiAssistant.releaseToTalk()
-                        onCanceled: aiAssistant.releaseToTalk()
-                    }
-                }
-            }
-
-            // Lỗi (nếu có)
-            Text {
-                visible: aiAssistant.errorMessage !== ""
-                anchors.right: parent.right
-                width: 300
-                horizontalAlignment: Text.AlignRight
-                wrapMode: Text.WordWrap
-                color: "#EF4444"; font.pixelSize: 11
-                text: aiAssistant.errorMessage
-            }
-        }
-    }
-
-    //footer quick action
-    Item {
-        id: footer
-        width: 880
-        height: 81
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: main.bottom
-
-        Text{
-            id:quickaction
-            text: qsTr("QUICK ACTIONS")
-            width: parent.width
-            height: 13
-            font.pixelSize: 11
-            color: "#fff"
-
-        }
-
-        Item {
-            id: actions
-            width: parent.width
-            height: 58
-            anchors.bottom: parent.bottom
-
-            Row{
-                width: parent.width
-                height: parent.height
-                spacing: 27
-
-                Item{
-                    id:action1
-                    width: 200
-                    height: 58
-
-                    Rectangle{
-                        anchors.fill: parent
-                        color: Theme.aiBackgroundCard
-                        border.width: 1
-                        border.color: Theme.aiStrokeCard
-                        radius: 16
-                    }
-
-                    Item {
-                        id: ac1
-                        width: 32
-                        height: 32
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.left: parent.left
-                        anchors.leftMargin: 16
-
-                        Rectangle{
-                            anchors.fill: parent
-                            radius: 16
-                            color: Theme.aiBackgroundimg
-
-                        }
-
-                        Image {
-                            id: img1
-                            source: "../assets/images/ai_icon/music.svg"
-                            fillMode: Image.PreserveAspectFit
-                            anchors.centerIn: parent
-                        }
-                    }
-
-                    Text{
-                        id: text1
-                        width: 124
-                        height: 16
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.right: parent.right
-                        anchors.rightMargin: 16
-                        text: qsTr("Play music")
-                        color: Theme.text_color
-                    }
-
-                }
-                Item{
-                    id:action2
-                    width: 200
-                    height: 58
-
-                    Rectangle{
-                        anchors.fill: parent
-                        color: Theme.aiBackgroundCard
-                        border.width: 1
-                        border.color: Theme.aiStrokeCard
-                        radius: 16
-                    }
-                    Item {
-                        id: ac2
-                        width: 32
-                        height: 32
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.left: parent.left
-                        anchors.leftMargin: 16
-
-                        Rectangle{
-                            anchors.fill: parent
-                            radius: 16
-                            color: Theme.aiBackgroundimg
-
-                        }
-
-                        Image {
-                            id: img2
-                            source: "../assets/images/ai_icon/navigation.svg"
-                            fillMode: Image.PreserveAspectFit
-                            anchors.centerIn: parent
-                        }
-                    }
-
-                    Text{
-                        id: text2
-                        width: 124
-                        height: 16
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.right: parent.right
-                        anchors.rightMargin: 16
-                        text: qsTr("Navigate home")
-                        color: Theme.text_color
-                    }
-
-                }
-
-                Item{
-                    id:action3
-                    width: 200
-                    height: 58
-
-                    Rectangle{
-                        anchors.fill: parent
-                        color: Theme.aiBackgroundCard
-                        border.width: 1
-                        border.color: Theme.aiStrokeCard
-                        radius: 16
-                    }
-
-                    Item {
-                        id: ac3
-                        width: 32
-                        height: 32
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.left: parent.left
-                        anchors.leftMargin: 16
-
-                        Rectangle{
-                            anchors.fill: parent
-                            radius: 16
-                            color: Theme.aiBackgroundimg
-
-                        }
-
-                        Image {
-                            id: img3
-                            source: "../assets/images/ai_icon/cloud.svg"
-                            fillMode: Image.PreserveAspectFit
-                            anchors.centerIn: parent
-                        }
-                    }
-
-                    Text{
-                        id: text3
-                        width: 124
-                        height: 16
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.right: parent.right
-                        anchors.rightMargin: 16
-                        text: qsTr("Weather today")
-                        color: Theme.text_color
-                    }
-
-                }
-
-                Item{
-                    id:action4
-                    width: 200
-                    height: 58
-
-                    Rectangle{
-                        anchors.fill: parent
-                        color: Theme.aiBackgroundCard
-                        border.width: 1
-                        border.color: Theme.aiStrokeCard
-                        radius: 16
-                    }
-
-                    Item {
-                        id: ac4
-                        width: 32
-                        height: 32
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.left: parent.left
-                        anchors.leftMargin: 16
-
-                        Rectangle{
-                            anchors.fill: parent
-                            radius: 16
-                            color: Theme.aiBackgroundimg
-
-                        }
-
-                        Image {
-                            id: img4
-                            source: "../assets/images/ai_icon/Frame.svg"
-                            fillMode: Image.PreserveAspectFit
-                            anchors.centerIn: parent
-                        }
-                    }
-
-                    Text{
-                        id: text4
-                        width: 124
-                        height: 16
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.right: parent.right
-                        anchors.rightMargin: 16
-                        text: qsTr("Recommend food")
-                        color: Theme.text_color
-                    }
-
-                }
-
-
-            }
-        }
 
     }
+
 
 }
