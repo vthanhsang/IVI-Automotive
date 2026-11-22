@@ -98,6 +98,7 @@ QtObject {
     readonly property string aiBackgroundCard:  isDark ? "#14111B" : "#FFFFFF"
     readonly property string aiStrokeCard:  isDark ? "#2A2636" : "#D2D6DC"
     readonly property string aiBackgroundimg:  isDark ? "#2A2636" : "#EDF1F5"
+    readonly property string mpAiBgTop: isDark ? "#131B45" : "#DCE8FF"
 
     // ── Settings page colors ──────────────────────────────
     readonly property string card_status_background:       isDark ? "#182131" : "#FFFFFF"

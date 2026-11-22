@@ -1,164 +1,306 @@
-import QtQuick 2.12
+import QtQuick
 import theme 1.0
 import Qt5Compat.GraphicalEffects
 
-Item{
+Item {
     id: aipage
     anchors.fill: parent
+    clip: true
 
-    Rectangle{
-        anchors.fill: parent
-        color: Theme.background
+    // màu quầng sáng nền: xanh nhạt khi idle, đổi theo trạng thái khi hoạt động
+    property color glowColor: main.aiState === "idle" ? Theme.mpAccent : main.stateColor
+    Behavior on glowColor { ColorAnimation { duration: 300 } }
+
+    // =========================================================
+    // NÚT DẠNG VIÊN THUỐC (kính mờ / tô màu)
+    // =========================================================
+    component PillButton: Item {
+        id: pb
+
+        property string text: ""
+        property color tint: "#2F80ED"
+        property bool active: true      // true = tô màu tint, false = kính mờ
+
+        signal clicked()
+        signal down()
+        signal up()
+
+        height: 32
+        scale: ma.pressed ? 0.95 : 1.0
+        Behavior on scale { NumberAnimation { duration: 90 } }
+
+        Rectangle {
+            anchors.fill: parent
+            radius: height / 2
+            color: pb.active ? pb.tint
+                             : (ma.pressed ? Theme.mpGlassPressed : Theme.mpGlassFill)
+            border.width: 1
+            border.color: pb.active ? Qt.rgba(1, 1, 1, 0.3) : Theme.mpGlassStroke
+
+            Behavior on color { ColorAnimation { duration: 150 } }
+        }
+
+        Text {
+            anchors.centerIn: parent
+            text: pb.text
+            font.pixelSize: 12
+            font.weight: Font.Medium
+            color: pb.active ? "#FFFFFF" : Theme.mpTextPrimary
+        }
+
+        MouseArea {
+            id: ma
+            anchors.fill: parent
+            onClicked: pb.clicked()
+            onPressed: pb.down()
+            onReleased: pb.up()
+            onCanceled: pb.up()
+        }
     }
 
-    //header
+    // =========================================================
+    // BACKGROUND
+    // =========================================================
+    Rectangle {
+        anchors.fill: parent
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: Theme.mpAiBgTop }
+            GradientStop { position: 0.7; color: Theme.background }
+        }
+    }
 
+    // quầng sáng lớn phía sau robot
+    RadialGradient {
+        width: 640
+        height: 480
+        x: aipage.width / 2 - width / 2
+        y: main.y + avatarai.y + avatarai.height / 2 - height / 2
+        horizontalRadius: width / 2
+        verticalRadius: height / 2
+
+        gradient: Gradient {
+            GradientStop { position: 0.0;  color: Qt.rgba(aipage.glowColor.r, aipage.glowColor.g, aipage.glowColor.b, Theme.isDark ? 0.30 : 0.22) }
+            GradientStop { position: 0.55; color: Qt.rgba(aipage.glowColor.r, aipage.glowColor.g, aipage.glowColor.b, 0.10) }
+            GradientStop { position: 1.0;  color: "transparent" }
+        }
+    }
+
+    // vòng tròn đồng tâm kiểu radar
+    Repeater {
+        model: [360, 520, 700]
+
+        Rectangle {
+            width: modelData
+            height: modelData
+            radius: width / 2
+            color: "transparent"
+            border.width: 1
+            border.color: Theme.mpGlassStroke
+            opacity: 0.65 - index * 0.2
+            x: aipage.width / 2 - width / 2
+            y: main.y + avatarai.y + avatarai.height / 2 - height / 2
+        }
+    }
+
+    // hạt sáng bay lên chậm
+    Repeater {
+        model: 14
+
+        Rectangle {
+            id: particle
+
+            readonly property real seed: ((index * 7919) % 101) / 101
+
+            width: 2 + seed * 3
+            height: width
+            radius: width / 2
+            color: Theme.mpAccentLight
+
+            x: ((index * 5 + 3) % 14) / 14 * aipage.width + seed * 20
+            y: aipage.height + 10
+
+            opacity: (Theme.isDark ? 0.55 : 0.4)
+                     * Math.sin(Math.PI * Math.max(0, Math.min(1, 1 - (y + 10) / (aipage.height + 20))))
+
+            SequentialAnimation {
+                running: aipage.visible
+                PauseAnimation { duration: index * 650 }
+                NumberAnimation {
+                    target: particle
+                    property: "y"
+                    from: aipage.height + 10
+                    to: -10
+                    duration: 9000 + (index % 5) * 1800
+                    loops: Animation.Infinite
+                }
+            }
+        }
+    }
+
+    // =========================================================
+    // HEADER
+    // =========================================================
     Item {
         id: header
         width: 880
-        height: 24
+        height: 40
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
         anchors.topMargin: 20
 
-        Image {
-            id: imgbot
-            width: 24
-            height: 24
-            source: "../assets/images/bot.svg"
-            fillMode: Image.PreserveAspectFit
+        // icon trong vòng kính
+        Rectangle {
+            id: botBadge
+            width: 40
+            height: 40
+            radius: 20
+            anchors.verticalCenter: parent.verticalCenter
+            color: Theme.mpGlassFill
+            border.width: 1
+            border.color: Theme.mpGlassStroke
 
+            Image {
+                id: imgbot
+                width: 22
+                height: 22
+                anchors.centerIn: parent
+                source: "../assets/images/bot.svg"
+                sourceSize: Qt.size(44, 44)
+                fillMode: Image.PreserveAspectFit
+                visible: false
+            }
+            ColorOverlay {
+                anchors.fill: imgbot
+                source: imgbot
+                color: Theme.mpAccent
+            }
         }
-        ColorOverlay {
-            anchors.fill: imgbot
 
-            source: imgbot
-
-            color: "#2F80ED"
-        }
         Text {
             id: textheader
             text: qsTr("AI Assistant")
-            anchors.left: imgbot.right
-            anchors.leftMargin: 10
-            color:Theme.text_color
-            width: 850
-            height: 19
+            anchors.left: botBadge.right
+            anchors.leftMargin: 12
             anchors.verticalCenter: parent.verticalCenter
-            font.pixelSize: 16
+            color: Theme.mpTextPrimary
+            font.pixelSize: 18
             font.bold: true
-
         }
-        // ── TEST PANEL ─────────────────────────────────────
-        Column {
-            anchors.top: parent.top
+
+        // ── TEST PANEL (gọn lại thành 1 hàng) ───────────────
+        Row {
             anchors.right: parent.right
-            spacing: 8
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 12
 
-            // Hàng trạng thái: chấm kết nối + trạng thái + mode
-            Row {
-                spacing: 8
-                anchors.right: parent.right
-                Rectangle {
-                    width: 10; height: 10; radius: 5
-                    anchors.verticalCenter: parent.verticalCenter
-                    color: aiAssistant.connected ? "#22C55E" : "#EF4444"
-                }
-                Text {
-                    color: Theme.text_color; font.pixelSize: 12
-                    text: main.stateLabel + "  |  " + aiAssistant.mode
-                }
-            }
-
-            // Thanh mic level
+            // trạng thái kết nối + state + mode
             Rectangle {
-                width: 220; height: 8; radius: 4
-                anchors.right: parent.right
-                color: "#1c1e2e"
-                Rectangle {
-                    width: parent.width * aiAssistant.level
-                    height: parent.height; radius: 4
-                    color: aiAssistant.level > 0.6 ? "#EF4444" : "#22C55E"
+                height: 32
+                width: statusRow.width + 28
+                radius: 16
+                anchors.verticalCenter: parent.verticalCenter
+                color: Theme.mpGlassFill
+                border.width: 1
+                border.color: Theme.mpGlassStroke
+
+                Row {
+                    id: statusRow
+                    anchors.centerIn: parent
+                    spacing: 8
+
+                    Rectangle {
+                        width: 10; height: 10; radius: 5
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: aiAssistant.connected ? "#22C55E" : "#EF4444"
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: Theme.mpTextSecondary
+                        font.pixelSize: 12
+                        text: main.stateLabel + "  |  " + aiAssistant.mode
+                    }
                 }
             }
 
-            // Các nút
+            // mic level dạng vạch
             Row {
-                spacing: 8
-                anchors.right: parent.right
+                spacing: 3
+                anchors.verticalCenter: parent.verticalCenter
 
-                // Kết nối / kết nối lại
-                Rectangle {
-                    width: 100; height: 34; radius: 17
-                    color: aiAssistant.connected ? "#1c1e2e" : "#2F80ED"
-                    border.width: 1; border.color: "#333"
-                    Text {
-                        anchors.centerIn: parent; color: "#fff"; font.pixelSize: 12
-                        text: aiAssistant.connected ? qsTr("Connected") : qsTr("Connect")
-                    }
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: if (!aiAssistant.connected) aiAssistant.connectToServer()
-                    }
-                }
+                Repeater {
+                    model: 12
 
-                // Auto listen (VAD)
-                Rectangle {
-                    width: 100; height: 34; radius: 17
-                    color: aiAssistant.listening ? "#22C55E" : "#1c1e2e"
-                    border.width: 1; border.color: "#333"
-                    Text {
-                        anchors.centerIn: parent; color: "#fff"; font.pixelSize: 12
-                        text: aiAssistant.listening ? qsTr("Auto: ON") : qsTr("Auto: OFF")
-                    }
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: aiAssistant.toggleListening()
-                    }
-                }
+                    Rectangle {
+                        readonly property bool lit: aiAssistant.level > index / 12
 
-                // Hold to talk
-                Rectangle {
-                    id: pttBtn
-                    width: 110; height: 34; radius: 17
-                    color: aiAssistant.stateName === "recording" ? "#EF4444" : "#2F80ED"
-                    border.width: 1; border.color: "#333"
-                    Text {
-                        anchors.centerIn: parent; color: "#fff"; font.pixelSize: 12
-                        text: aiAssistant.stateName === "recording"
-                              ? qsTr("Recording...") : qsTr("Hold to talk")
-                    }
-                    MouseArea {
-                        anchors.fill: parent
-                        onPressed:  aiAssistant.pressToTalk()
-                        onReleased: aiAssistant.releaseToTalk()
-                        onCanceled: aiAssistant.releaseToTalk()
+                        width: 4
+                        height: 14
+                        radius: 2
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: lit ? (index / 12 > 0.6 ? "#EF4444" : "#22C55E")
+                                   : Theme.mpTrack
                     }
                 }
             }
 
-            // Lỗi (nếu có)
-            Text {
-                visible: aiAssistant.errorMessage !== ""
-                anchors.right: parent.right
-                width: 300
-                horizontalAlignment: Text.AlignRight
-                wrapMode: Text.WordWrap
-                color: "#EF4444"; font.pixelSize: 11
-                text: aiAssistant.errorMessage
+            // Kết nối / kết nối lại
+            PillButton {
+                width: 100
+                anchors.verticalCenter: parent.verticalCenter
+                text: aiAssistant.connected ? qsTr("Connected") : qsTr("Connect")
+                active: !aiAssistant.connected
+                tint: Theme.mpAccent
+                onClicked: if (!aiAssistant.connected) aiAssistant.connectToServer()
+            }
+
+            // Auto listen (VAD)
+            PillButton {
+                width: 100
+                anchors.verticalCenter: parent.verticalCenter
+                text: aiAssistant.listening ? qsTr("Auto: ON") : qsTr("Auto: OFF")
+                active: aiAssistant.listening
+                tint: "#22C55E"
+                onClicked: aiAssistant.toggleListening()
+            }
+
+            // Hold to talk
+            PillButton {
+                width: 110
+                anchors.verticalCenter: parent.verticalCenter
+                text: aiAssistant.stateName === "recording"
+                      ? qsTr("Recording...") : qsTr("Hold to talk")
+                active: true
+                tint: aiAssistant.stateName === "recording" ? "#EF4444" : Theme.mpAccent
+                onDown: aiAssistant.pressToTalk()
+                onUp: aiAssistant.releaseToTalk()
             }
         }
     }
-    //content bot
+
+    // Lỗi (nếu có)
+    Text {
+        visible: aiAssistant.errorMessage !== ""
+        anchors.right: header.right
+        anchors.top: header.bottom
+        anchors.topMargin: 6
+        width: 400
+        horizontalAlignment: Text.AlignRight
+        wrapMode: Text.WordWrap
+        color: "#EF4444"
+        font.pixelSize: 11
+        text: aiAssistant.errorMessage
+    }
+
+    // =========================================================
+    // CONTENT BOT
+    // =========================================================
     Item {
         id: main
         width: 880
         height: 455
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: header.bottom
-        anchors.topMargin: 50
-
-
+        anchors.topMargin: 36
 
         // aiState suy ra từ controller thật
         property string aiState: {
@@ -526,9 +668,10 @@ Item{
             Text {
                 id: namebot
                 text: main.assistantName
-                color: "#2F80ED"
-                font.pixelSize: 20
+                color: Theme.mpAccent
+                font.pixelSize: 22
                 font.bold: true
+                font.letterSpacing: 4
                 anchors.horizontalCenter: parent.horizontalCenter
             }
 
@@ -536,29 +679,112 @@ Item{
                 id: subtitle
                 text: qsTr("Automotive AI / Ready to assist")
                 font.pixelSize: 13
-                color: Theme.text_color
+                color: Theme.mpTextSecondary
                 anchors.horizontalCenter: parent.horizontalCenter
             }
         }
 
-        // ── CÂU TRẢ LỜI ────────────────────────────────────
-        Text {
-            text: main.responseText
-            color: Theme.text_color
-            font.pixelSize: 20
-            font.bold: true
-            width: parent.width * 0.7
-            wrapMode: Text.WordWrap
-            horizontalAlignment: Text.AlignHCenter
+        // ── SÓNG ÂM: theo mic khi nghe, nhịp giả khi nói/nghĩ ──
+        Item {
+            id: wave
+            width: 29 * 4 + 28 * 4
+            height: 34
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 30
-            opacity: main.responseText !== "" && main.aiState !== "listening" ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 250 } }
+            anchors.top: assistantinfor.bottom
+            anchors.topMargin: 14
+
+            property real phase: 0
+            NumberAnimation on phase {
+                running: main.aiState !== "idle" && aipage.visible
+                from: 0; to: Math.PI * 2
+                duration: 1400
+                loops: Animation.Infinite
+            }
+
+            // biên độ chung theo trạng thái
+            readonly property real amp: main.aiState === "listening" ? aiAssistant.level
+                                       : main.aiState === "speaking"  ? 0.55 + 0.3 * Math.sin(phase * 2)
+                                       : main.aiState === "thinking"  ? 0.25
+                                       : 0
+
+            Row {
+                anchors.centerIn: parent
+                spacing: 4
+
+                Repeater {
+                    model: 29
+
+                    Item {
+                        width: 4
+                        height: wave.height
+
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: 4
+                            radius: 2
+
+                            // giữa cao, hai bên thấp dần; mỗi vạch lệch pha một chút
+                            readonly property real envelope: 1 - Math.abs(index - 14) / 14 * 0.7
+                            readonly property real wobble: 0.55 + 0.45 * Math.abs(Math.sin(wave.phase + index * 0.6))
+
+                            height: Math.max(4, Math.min(wave.height, 4 + (wave.height - 4) * wave.amp * envelope * wobble))
+                            color: main.aiState === "idle" ? Theme.mpTrack : main.stateColor
+
+                            Behavior on height { NumberAnimation { duration: 80 } }
+                            Behavior on color  { ColorAnimation { duration: 250 } }
+                        }
+                    }
+                }
+            }
         }
 
+        // ── CÂU TRẢ LỜI (bong bóng kính) ───────────────────
+        Rectangle {
+            id: bubble
+            width: parent.width * 0.7
+            height: replyText.implicitHeight + 28
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 8
+            radius: 20
+            color: Theme.mpGlassFill
+            border.width: 1
+            border.color: Theme.mpGlassStroke
 
+            opacity: main.responseText !== "" && main.aiState !== "listening" ? 1 : 0
+            scale: opacity > 0.5 ? 1.0 : 0.96
+            Behavior on opacity { NumberAnimation { duration: 250 } }
+            Behavior on scale   { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+
+            // vạch nhấn bên trái, đổi màu theo trạng thái
+            Rectangle {
+                width: 4
+                height: parent.height - 28
+                radius: 2
+                anchors.left: parent.left
+                anchors.leftMargin: 12
+                anchors.verticalCenter: parent.verticalCenter
+                color: main.aiState === "idle" ? Theme.mpAccent : main.stateColor
+                Behavior on color { ColorAnimation { duration: 250 } }
+            }
+
+            Text {
+                id: replyText
+                anchors.left: parent.left
+                anchors.leftMargin: 30
+                anchors.right: parent.right
+                anchors.rightMargin: 18
+                anchors.verticalCenter: parent.verticalCenter
+
+                text: main.responseText
+                color: Theme.mpTextPrimary
+                font.pixelSize: 18
+                font.weight: Font.DemiBold
+                wrapMode: Text.WordWrap
+                maximumLineCount: 3
+                elide: Text.ElideRight
+                horizontalAlignment: Text.AlignLeft
+            }
+        }
     }
-
-
 }
