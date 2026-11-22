@@ -369,49 +369,31 @@ Item {
                         //brightness
                         SettingControlCard {
                             id: displaySetting
-
                             width: 253
                             height: 181
-
+                            // title, mainText, description, sliderText, icon giữ nguyên
                             title: {
                                 languageRevision
-                                return qsTr("Display Settings")
+                                 return qsTr("Display Settings")
                             }
-
                             mainText: {
                                 languageRevision
                                 return qsTr("Auto Brightness")
                             }
-
                             description: {
                                 languageRevision
                                 return qsTr("Adjust brightness based on ambient light")
                             }
-
                             sliderText: {
                                 languageRevision
                                 return qsTr("Brightness Level")
                             }
-
-                            leftIconSource:
-                                "../assets/images/setting_icon/bright_left_icon.svg"
-
-                            rightIconSource:
-                                "../assets/images/setting_icon/bright_icon.svg"
-
-                            switchVisible: true
-                            switchChecked: true
-
-                            sliderVisible: true
-                            sliderValue: 0.7
-
-                            onSwitchClicked: {
-                                console.log("Auto Brightness:", checked)
-                            }
-
-                            onSliderValueChanged: {
-                                console.log("Brightness:", sliderValue)
-                                // displayController.setBrightness(sliderValue)
+                            leftIconSource:"../assets/images/setting_icon/bright_left_icon.svg"
+                            rightIconSource:"../assets/images/setting_icon/bright_icon.svg"
+                            sliderValue: DisplaySettings.brightness
+                            onSliderMoved: function(value) {
+                                DisplaySettings.brightness = value
+                                // displayController.setBrightness(value)  // sau này nếu điều khiển được phần cứng
                             }
                         }
                     }
@@ -553,9 +535,9 @@ Item {
                         //sound
                         SettingControlCard {
                             id: soundSetting
-
                             width: 253
                             height: 181
+                            // title, mainText, description, sliderText, icon giữ nguyên
                             title: {
                                 languageRevision
                                 return qsTr("Sound Settings")
@@ -564,43 +546,22 @@ Item {
                             mainText: {
                                 languageRevision
                                 return qsTr("Navigation Voice")
-                            }
-
+                           }
                             description: {
                                 languageRevision
-                                return qsTr(
-                                    "Play directional voice instructions during travel"
-                                )
+                                return qsTr("Play directional voice instructions during travel")
                             }
                             sliderText: {
                                 languageRevision
                                 return qsTr("Media Volume")
-                            }
+                              }
+                            leftIconSource:"../assets/images/setting_icon/volumn_left_icon.svg"
 
-                            leftIconSource:
-                                "../assets/images/setting_icon/volumn_left_icon.svg"
+                            rightIconSource:"../assets/images/setting_icon/volumn_right_icon.svg"
 
-                            rightIconSource:
-                                "../assets/images/setting_icon/volumn_right_icon.svg"
-
-                            switchVisible: true
-                            switchChecked: false
-
-                            sliderVisible: true
-                            sliderValue: 0.55
-
-                            onSwitchClicked: {
-                                console.log(
-                                    "Navigation Voice:",
-                                    checked
-                                )
-                            }
-
-                            onSliderValueChanged: {
-                                console.log(
-                                    "Media Volume:",
-                                    sliderValue
-                                )
+                            sliderValue: musicController.volume
+                            onSliderMoved: function(value) {
+                                musicController.volume = value
                             }
                         }
 
@@ -841,7 +802,7 @@ Item {
                                     id: textcheck
                                     text: {
                                         languageRevision
-                                        return qsTr("Check for Updates")
+                                        return qsTr("Check Updates")
                                     }
                                     anchors.centerIn: parent
                                     font.pixelSize: 14

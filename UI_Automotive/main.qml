@@ -4,6 +4,7 @@ import QtQuick.Controls
 
 import "components"
 import "animations"
+import theme 1.0
 Window {
     id: mainRoot
     visible: true
@@ -161,5 +162,19 @@ Window {
         visible: !mainRoot.showSplash
                  && !mainRoot.diagnosticMode
                  && mainRoot.currentPage === "navigation"
+    }
+
+
+    Rectangle {
+        id: brightnessOverlay
+        anchors.fill: parent
+        z: 99999
+        color: "black"
+        enabled: false   // không chặn chuột/cảm ứng
+
+        // Tối đa 75% để không bao giờ đen hẳn, vẫn nhìn thấy để kéo lại
+        opacity: (1.0 - DisplaySettings.brightness) * 0.75
+
+        Behavior on opacity { NumberAnimation { duration: 80 } }
     }
 }

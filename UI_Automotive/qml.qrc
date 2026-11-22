@@ -30,6 +30,7 @@
             <file>animations/SplashScreen.qml</file>
 
             <file>theme/Theme.qml</file>
+            <file>theme/DisplaySettings.qml</file>
 
             <file>translations/app_en.ts</file>
             <file>translations/app_vi.ts</file>

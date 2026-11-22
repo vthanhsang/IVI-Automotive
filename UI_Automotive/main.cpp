@@ -49,6 +49,11 @@ int main(int argc, char *argv[])
         QUrl(QStringLiteral("qrc:/theme/Theme.qml")),
         "theme", 1, 0, "Theme"
         );
+    // Đăng ký DisplaySettings.qml là singleton với tên "DisplaySettings"
+    qmlRegisterSingletonType(
+        QUrl(QStringLiteral("qrc:/theme/DisplaySettings.qml")),
+        "theme", 1, 0, "DisplaySettings"
+        );
 
     engine.rootContext()->setContextProperty(
         "languageManager",

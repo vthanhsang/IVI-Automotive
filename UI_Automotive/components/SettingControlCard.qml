@@ -49,6 +49,7 @@ Item {
 
 
     signal switchClicked(bool checked)
+    signal sliderMoved(real value)
 
 
     Rectangle {
@@ -101,79 +102,6 @@ Item {
 
         anchors.top: parent.top
         anchors.topMargin: 19
-
-
-        // -----------------------------------------------------
-        // SWITCH BACKGROUND
-        // -----------------------------------------------------
-
-        Rectangle {
-            id: switchBackground
-
-            anchors.fill: parent
-
-            radius: height / 2
-
-            color: root.switchChecked
-                   ? "#2F80ED"
-                   : "#2A2636"
-
-            border.width: 1
-
-            border.color: root.switchChecked
-                          ? "#2F80ED"
-                          : "#3A3548"
-        }
-
-
-        // -----------------------------------------------------
-        // SWITCH HANDLE
-        // -----------------------------------------------------
-
-        Rectangle {
-            id: switchHandle
-
-            width: 27
-            height: 27
-
-            radius: width / 2
-
-            y: 1
-
-            x: root.switchChecked
-               ? parent.width - width - 1
-               : 1
-
-            color: "#FFFFFF"
-
-            Behavior on x {
-                NumberAnimation {
-                    duration: 150
-
-                    easing.type:
-                        Easing.OutCubic
-                }
-            }
-        }
-
-
-        // -----------------------------------------------------
-        // SWITCH MOUSE AREA
-        // -----------------------------------------------------
-
-        MouseArea {
-            anchors.fill: parent
-
-            onClicked: {
-
-                root.switchChecked =
-                    !root.switchChecked
-
-                root.switchClicked(
-                    root.switchChecked
-                )
-            }
-        }
     }
 
 
@@ -408,147 +336,64 @@ Item {
 
                 width: 162
                 height: parent.height
+                anchors.horizontalCenter: parent.horizontalCenter
 
-                anchors.horizontalCenter:
-                    parent.horizontalCenter
+                readonly property real knobSize: 20
+                readonly property real usableWidth: width - knobSize
+                readonly property real clamped: Math.max(0, Math.min(1, root.sliderValue))
 
-
-                // -------------------------------------------------
                 // TRACK
-                // -------------------------------------------------
-
                 Rectangle {
                     id: track
-
                     width: parent.width
                     height: 6
-
-                    anchors.verticalCenter:
-                        parent.verticalCenter
-
-                    color:
-                        root.sliderTrackColor
-
-                    radius:
-                        height / 2
+                    radius: height / 2
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: root.sliderTrackColor
                 }
 
-
-                // -------------------------------------------------
-                // BLUE FILL
-                // -------------------------------------------------
-
+                // FILL (kết thúc đúng tâm dot)
                 Rectangle {
                     id: fill
-
-                    width:
-                        track.width *
-                        root.sliderValue
-
-                    height:
-                        track.height
-
-                    anchors.left:
-                        track.left
-
-                    anchors.verticalCenter:
-                        track.verticalCenter
-
-                    color:
-                        root.sliderFillColor
-
-                    radius:
-                        height / 2
+                    width: dot.x + dot.width / 2
+                    height: track.height
+                    radius: height / 2
+                    anchors.left: track.left
+                    anchors.verticalCenter: track.verticalCenter
+                    color: root.sliderFillColor
                 }
 
-
-                // -------------------------------------------------
-                // SLIDER DOT
-                // -------------------------------------------------
-
+                // DOT
                 Rectangle {
                     id: dot
-
-                    width: 20
-                    height: 20
-
-                    radius:
-                        width / 2
-
-                    anchors.verticalCenter:
-                        track.verticalCenter
-
-                    x:
-                        (track.width - width) *
-                        root.sliderValue
-
-                    color:
-                        root.sliderFillColor
-
-
-                    // ---------------------------------------------
-                    // WHITE CENTER
-                    // ---------------------------------------------
+                    width: trackArea.knobSize
+                    height: trackArea.knobSize
+                    radius: width / 2
+                    anchors.verticalCenter: track.verticalCenter
+                    x: trackArea.usableWidth * trackArea.clamped
+                    color: root.sliderFillColor
 
                     Rectangle {
                         width: 16
                         height: 16
-
-                        radius:
-                            width / 2
-
-                        anchors.centerIn:
-                            parent
-
+                        radius: 8
+                        anchors.centerIn: parent
                         color: "#FFFFFF"
                     }
                 }
 
-
-                // -------------------------------------------------
                 // DRAG
-                // -------------------------------------------------
-
                 MouseArea {
                     anchors.fill: parent
+                    preventStealing: true
 
-                    onPressed: {
-                        updateValue(mouse.x)
+                    function setFrom(mx) {
+                        var v = (mx - trackArea.knobSize / 2) / trackArea.usableWidth
+                        root.sliderMoved(Math.max(0, Math.min(1, v)))
                     }
 
-                    onPositionChanged: {
-
-                        if (pressed) {
-                            updateValue(mouse.x)
-                        }
-                    }
-
-                    onReleased: {
-                        updateValue(mouse.x)
-                    }
-
-
-                    // ---------------------------------------------
-                    // UPDATE VALUE
-                    // ---------------------------------------------
-
-                    function updateValue(mouseX) {
-
-                        var pos = mouseX
-
-                        // Giới hạn 0 -> track.width
-                        pos = Math.max(
-                            0,
-                            Math.min(
-                                track.width,
-                                pos
-                            )
-                        )
-
-                        // 0 -> 1
-                        root.sliderValue =
-                            pos / track.width
-                    }
+                    onPressed: function(mouse) { setFrom(mouse.x) }
+                    onPositionChanged: function(mouse) { if (pressed) setFrom(mouse.x) }
                 }
             }
         }

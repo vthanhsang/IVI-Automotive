@@ -5,6 +5,17 @@ import theme 1.0
 
 Item {
     id: home
+    // ── Trạng thái xe (sau này nối với C++ / vehicleState) ──
+    property int    batteryLevel: 20
+    property bool   lightOn:      true
+    property bool   doorsLocked:  false
+    property real   cabinTemp:    21.5
+
+    // ── Màu theo trạng thái ──
+    readonly property color colorGood:    "#10B981"  // xanh lá
+    readonly property color colorWarn:    "#FBBF24"  // vàng
+    readonly property color colorDanger:  "#EF4444"  // đỏ
+    readonly property color colorNeutral: "#00D9F2"  // cyan
 
     anchors.fill: parent
 
@@ -205,7 +216,7 @@ Item {
                 }
                 Text {
                     id: textlocation
-                    text: qsTr("Da Nang Viet Nam")
+                    text: qsTr("Da Nang VN")
                     font.pixelSize: 12
                     width: parent.width
                     anchors.top: textweather.bottom
@@ -231,35 +242,50 @@ Item {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 24
 
-        Row{
+        Row {
             spacing: 12
+
+            // Pin: <=20 đỏ, <=50 vàng, còn lại xanh
             StatusCard {
-                id:card1
+                id: card1
                 iconSource: "../assets/images/home_icon/battery_icon.svg"
-                color_icon: "#10B981"
                 titleText: "Battery Level"
-                valueText: "84%"
+                valueText: batteryLevel + "%"
+                color_icon: batteryLevel <= 20 ? colorDanger
+                          : batteryLevel <= 50 ? colorWarn
+                          : colorGood
+                valueColor: color_icon
             }
-            StatusCard{
-                id:card2
+
+            // Đèn: bật = vàng, tắt = cyan
+            StatusCard {
+                id: card2
                 iconSource: "../assets/images/home_icon/light.svg"
-                color_icon: "#00D9F2"
                 titleText: "Cabin Light"
-                valueText: "Light Off"
+                valueText: lightOn ? "Light On" : "Light Off"
+                color_icon: lightOn ? colorWarn : colorNeutral
+                valueColor: lightOn ? colorWarn : Theme.cardTextValue
             }
-            StatusCard{
-                id:card3
+
+            // Cửa: khóa = xanh, mở = đỏ
+            StatusCard {
+                id: card3
                 iconSource: "../assets/images/home_icon/lockdoor_icon.svg"
-                color_icon: "#00D9F2"
                 titleText: "Vehicle Security"
-                valueText: "Doors Locked"
+                valueText: doorsLocked ? "Doors Locked" : "Doors Unlocked"
+                color_icon: doorsLocked ? colorGood : colorDanger
+                valueColor: doorsLocked ? Theme.cardTextValue : colorDanger
             }
-            StatusCard{
-                id:card4
+
+            // Điều hòa: lạnh xanh dương, vừa cyan, nóng cam
+            StatusCard {
+                id: card4
                 iconSource: "../assets/images/home_icon/climate_icon.svg"
-                color_icon: "#00D9F2"
                 titleText: "Climate Control"
-                valueText: "21.5°C"
+                valueText: cabinTemp.toFixed(1) + "°C"
+                color_icon: cabinTemp < 18 ? "#3B82F6"
+                          : cabinTemp > 26 ? "#F97316"
+                          : colorNeutral
             }
         }
     }
