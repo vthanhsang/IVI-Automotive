@@ -2,7 +2,6 @@ import QtQuick
 import Qt5Compat.GraphicalEffects
 import theme 1.0
 
-
 Item {
     id: root
 
@@ -25,405 +24,177 @@ Item {
 
     width: 96
     height: 600
-    // NAVIGATION BACKGROUND
 
+    // kích thước 1 nút
+    readonly property int itemWidth: 68
+    readonly property int itemHeight: 87
+    readonly property int itemSpacing: 20
+
+    // Danh sách nút: thêm/bớt page chỉ cần sửa ở đây
+    readonly property var navItems: [
+        { page: "home",       label: QT_TR_NOOP("Home"),       icon: "../assets/images/home_icon.svg" },
+        { page: "music",      label: QT_TR_NOOP("Music"),      icon: "../assets/images/music_icon.svg" },
+        { page: "navigation", label: QT_TR_NOOP("Navigation"), icon: "../assets/images/navigation_icon.svg" },
+        { page: "ai",         label: QT_TR_NOOP("AI"),         icon: "../assets/images/bot.svg" },
+        { page: "settings",   label: QT_TR_NOOP("Settings"),   icon: "../assets/images/setting_icon.svg" }
+    ]
+
+    readonly property int currentIndex: {
+        for (var i = 0; i < navItems.length; ++i) {
+            if (navItems[i].page === currentPage)
+                return i
+        }
+        return -1
+    }
+
+    // =========================================================
+    // BACKGROUND
+    // =========================================================
     Rectangle {
         anchors.fill: parent
         color: Theme.navBackground
     }
-    // NAVIGATION CONTAINER
 
+    // đường kẻ mảnh ngăn với nội dung
+    Rectangle {
+        width: 1
+        height: parent.height
+        anchors.right: parent.right
+        color: Theme.cardBorder
+    }
+
+    // =========================================================
+    // NAVIGATION CONTAINER
+    // =========================================================
     Item {
         id: nav
 
-        width: 68
-
+        width: root.itemWidth
+        height: navColumn.height
 
         anchors.centerIn: parent
 
+        // ---------- Highlight trượt theo page đang chọn ----------
+        Item {
+            id: highlight
 
+            width: root.itemWidth
+            height: root.itemHeight
+            visible: root.currentIndex >= 0
+
+            y: Math.max(0, root.currentIndex) * (root.itemHeight + root.itemSpacing)
+
+            Behavior on y {
+                NumberAnimation {
+                    duration: 260
+                    easing.type: Easing.OutCubic
+                }
+            }
+
+            RectangularGlow {
+                anchors.fill: parent
+                glowRadius: 12
+                spread: 0.1
+                color: Theme.mpAccent
+                opacity: Theme.isDark ? 0.45 : 0.3
+                cornerRadius: 16 + glowRadius
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                radius: 16
+                border.width: 1
+                border.color: Qt.rgba(1, 1, 1, 0.35)
+
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: "#4FA3FF" }
+                    GradientStop { position: 1.0; color: "#1F63E8" }
+                }
+            }
+        }
+
+        // ---------- Các nút ----------
         Column {
-            spacing: 20
-            anchors.verticalCenter: parent.verticalCenter
+            id: navColumn
+            spacing: root.itemSpacing
 
-            // HOME
-
-            Rectangle {
-                width: 68
-                height: 87
-                radius: 16
-                color: root.currentPage === "home"
-                       ? Theme.navButtonSelected
-                       : Theme.navButton
-                Item {
-                    width: 40
-                    height: 40
-
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.top: parent.top
-                    anchors.topMargin: 14
-
-                    Image {
-                        id: homeIcon
-
-                        source: "../assets/images/home_icon.svg"
-
-                        anchors.fill: parent
-
-                        fillMode: Image.PreserveAspectFit
-
-                        visible: false
-                    }
-
-                    ColorOverlay {
-                        anchors.fill: homeIcon
-
-                        source: homeIcon
-
-                        color: root.currentPage === "home"
-                               ? "#FFF"
-                               : "#8A94A6"
-                    }
-                }
-                Text {
-                    text: {
-                        languageRevision
-                        return qsTr("Home")
-                    }
-
-                    color: root.currentPage === "home"
-                           ? Theme.navTextSelected
-                           : Theme.navTextUnselected
-
-                    font.pixelSize: 11
-
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 9
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: {
-                        root.currentPage = "home"
-                        root.pageSelected("home")
-                    }
-                }
-            }
-            // MUSIC
-            Rectangle {
-                width: 68
-                height: 87
-                radius: 16
-
-                color: root.currentPage === "music"
-                       ? Theme.navButtonSelected
-                       : Theme.navButton
-                Item {
-                    width: 40
-                    height: 40
-
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.top: parent.top
-                    anchors.topMargin: 14
-
-                    Image {
-                        id: musicIcon
-
-                        anchors.fill: parent
-
-                        source: "../assets/images/music_icon.svg"
-                        fillMode: Image.PreserveAspectFit
-
-                        visible: false
-                    }
-
-                    ColorOverlay {
-                        anchors.fill: parent
-
-                        source: musicIcon
-
-                        color: root.currentPage === "music"
-                               ? "#FFFFFF"
-                               : "#8A94A6"
-                    }
-                }
-                Text {
-                    text: {
-                        languageRevision
-                        return qsTr("Music")
-                    }
-
-                    color: root.currentPage === "music"
-                           ? Theme.navTextSelected
-                           : Theme.navTextUnselected
-
-                    font.pixelSize: 11
-
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 9
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: {
-                        root.currentPage = "music"
-                        root.pageSelected("music")
-                    }
-                }
-            }
-
-
-            // NAVIGATION
-            Rectangle {
-                width: 68
-                height: 87
-                radius: 16
-                color: root.currentPage === "navigation"
-                       ? Theme.navButtonSelected
-                       : Theme.navButton
-                Item {
-                    width: 40
-                    height: 40
-
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.top: parent.top
-                    anchors.topMargin: 14
-
-                    Image {
-                        id: navigationIcon
-
-                        anchors.fill: parent
-
-                        source: "../assets/images/navigation_icon.svg"
-                        fillMode: Image.PreserveAspectFit
-
-                        visible: false
-                    }
-
-                    ColorOverlay {
-                        anchors.fill: parent
-
-                        source: navigationIcon
-
-                        color: root.currentPage === "navigation"
-                               ? "#FFFFFF"
-                               : "#8A94A6"
-                    }
-                }
-                Text {
-                    text: {
-                        languageRevision
-                        return qsTr("Navigation")
-                    }
-
-                    color: root.currentPage === "navigation"
-                           ? Theme.navTextSelected
-                           : Theme.navTextUnselected
-
-                    font.pixelSize: 11
-
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 9
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: {
-                        root.currentPage = "navigation"
-                        root.pageSelected("navigation")
-                    }
-                }
-            }
-
-
-
-
-
-            // PHONE
-
-            Rectangle {
-                width: 68
-                height: 87
-                radius: 16
-                color: root.currentPage === "ai"
-                       ? Theme.navButtonSelected
-                       : Theme.navButton
+            Repeater {
+                model: root.navItems
 
                 Item {
-                    width: 40
-                    height: 40
+                    id: btn
 
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.top: parent.top
-                    anchors.topMargin: 14
+                    readonly property bool selected: root.currentPage === modelData.page
 
-                    Image {
-                        id: aiIcon
+                    width: root.itemWidth
+                    height: root.itemHeight
 
+                    scale: ma.pressed ? 0.95 : 1.0
+                    Behavior on scale { NumberAnimation { duration: 90 } }
+
+                    // phản hồi khi bấm vào nút chưa chọn
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 16
+                        color: Theme.mpGlassFill
+                        visible: !btn.selected && ma.pressed
+                    }
+
+                    Item {
+                        width: 40
+                        height: 40
+
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.top: parent.top
+                        anchors.topMargin: 14
+
+                        Image {
+                            id: icon
+
+                            anchors.fill: parent
+                            source: modelData.icon
+                            sourceSize: Qt.size(80, 80)
+                            fillMode: Image.PreserveAspectFit
+
+                            visible: false
+                        }
+
+                        ColorOverlay {
+                            anchors.fill: icon
+                            source: icon
+
+                            color: btn.selected ? Theme.navIconSelected : Theme.navIcon
+
+                            Behavior on color { ColorAnimation { duration: 200 } }
+                        }
+                    }
+
+                    Text {
+                        text: {
+                            root.languageRevision
+                            return qsTr(modelData.label)
+                        }
+
+                        color: btn.selected
+                               ? Theme.navTextSelected
+                               : Theme.navTextUnselected
+
+                        font.pixelSize: 11
+                        font.weight: btn.selected ? Font.DemiBold : Font.Normal
+
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 9
+                    }
+
+                    MouseArea {
+                        id: ma
                         anchors.fill: parent
 
-                        source: "../assets/images/bot.svg"
-                        fillMode: Image.PreserveAspectFit
-
-                        visible: false
-                    }
-
-                    ColorOverlay {
-                        anchors.fill: parent
-
-                        source: aiIcon
-
-                        color: root.currentPage === "ai"
-                               ? "#FFFFFF"
-                               : "#8A94A6"
-                    }
-                }
-                Text {
-                    text: {
-                        languageRevision
-                        return qsTr("AI")
-                    }
-
-                    color: root.currentPage === "ai"
-                           ? Theme.navTextSelected
-                           : Theme.navTextUnselected
-
-                    font.pixelSize: 11
-
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 9
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: {
-                        root.currentPage = "ai"
-                        root.pageSelected("ai")
-                    }
-                }
-            }
-            // BLUETOOTH
-
-            // Rectangle {
-            //     width: 68
-            //     height: 87
-            //     radius: 16
-            //     color: root.currentPage === "bluetooth"
-            //            ? Theme.navButtonSelected
-            //            : Theme.navButton
-            //     Item {
-            //         width: 40
-            //         height: 40
-
-            //         anchors.horizontalCenter: parent.horizontalCenter
-            //         anchors.top: parent.top
-            //         anchors.topMargin: 14
-
-            //         Image {
-            //             id: bluetoothIcon
-
-            //             anchors.fill: parent
-
-            //             source: "../assets/images/bluetooth_icon.svg"
-            //             fillMode: Image.PreserveAspectFit
-
-            //             visible: false
-            //         }
-
-            //         ColorOverlay {
-            //             anchors.fill: parent
-
-            //             source: bluetoothIcon
-
-            //             color: root.currentPage === "bluetooth"
-            //                    ? "#FFFFFF"
-            //                    : "#8A94A6"
-            //         }
-            //     }
-            //     Text {
-            //         text: {
-            //             languageRevision
-            //             return qsTr("Bluetooth")
-            //         }
-
-            //         color: root.currentPage === "bluetooth"
-            //                ? Theme.navTextSelected
-            //                : Theme.navTextUnselected
-
-            //         font.pixelSize: 11
-
-            //         anchors.horizontalCenter: parent.horizontalCenter
-            //         anchors.bottom: parent.bottom
-            //         anchors.bottomMargin: 9
-            //     }
-            //     MouseArea {
-            //         anchors.fill: parent
-            //         onClicked: {
-            //             root.currentPage = "bluetooth"
-            //             root.pageSelected("bluetooth")
-            //         }
-            //     }
-            // }
-
-            // SETTINGS
-            Rectangle {
-                width: 68
-                height: 87
-                radius: 16
-                color: root.currentPage === "settings"
-                       ? Theme.navButtonSelected
-                       : Theme.navButton
-                Item {
-                    width: 40
-                    height: 40
-
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.top: parent.top
-                    anchors.topMargin: 14
-
-                    Image {
-                        id: settingIcon
-
-                        anchors.fill: parent
-
-                        source: "../assets/images/setting_icon.svg"
-                        fillMode: Image.PreserveAspectFit
-
-                        visible: false
-                    }
-
-                    ColorOverlay {
-                        anchors.fill: parent
-
-                        source: settingIcon
-
-                        color: root.currentPage === "settings"
-                               ? "#FFFFFF"
-                               : "#8A94A6"
-                    }
-                }
-                Text {
-                    text: {
-                        languageRevision
-                        return qsTr("Settings")
-                    }
-
-                    color: root.currentPage === "settings"
-                           ? Theme.navTextSelected
-                           : Theme.navTextUnselected
-
-                    font.pixelSize: 11
-
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 9
-                }
-                MouseArea {
-                    anchors.fill: parent
-
-                    onClicked: {
-                        root.currentPage = "settings"
-                        root.pageSelected("settings")
+                        onClicked: {
+                            root.currentPage = modelData.page
+                            root.pageSelected(modelData.page)
+                        }
                     }
                 }
             }
