@@ -3,7 +3,7 @@ import theme 1.0
 import "../components"
 import Qt5Compat.GraphicalEffects
 
-Item{
+Item {
     id: musicpage
 
     anchors.fill: parent
@@ -18,13 +18,62 @@ Item{
         return m + ":" + (s < 10 ? "0" : "") + s
     }
 
-    Rectangle{
+    // =========================================================
+    // NÚT TRÒN KIỂU "GLASS" DÙNG LẠI NHIỀU CHỖ
+    // (inline component không thấy id bên ngoài nên màu để cứng bên trong)
+    // =========================================================
+    component GlassButton: Item {
+        id: gb
+
+        property url iconSource
+        property real iconSize: 22
+        signal clicked()
+
+        opacity: enabled ? 1.0 : 0.4
+        scale: ma.pressed ? 0.92 : 1.0
+        Behavior on scale { NumberAnimation { duration: 90 } }
+
+        Rectangle {
+            anchors.fill: parent
+            radius: width / 2
+            color: ma.pressed ? Theme.mpGlassPressed : Theme.mpGlassFill
+            border.width: 1
+            border.color: Theme.mpGlassStroke
+        }
+
+        Image {
+            id: ic
+            source: gb.iconSource
+            width: gb.iconSize
+            height: gb.iconSize
+            sourceSize: Qt.size(gb.iconSize * 2, gb.iconSize * 2)
+            fillMode: Image.PreserveAspectFit
+            anchors.centerIn: parent
+            visible: false
+        }
+        ColorOverlay {
+            anchors.fill: ic
+            source: ic
+            color: Theme.mpIcon
+            antialiasing: true
+        }
+
+        MouseArea {
+            id: ma
+            anchors.fill: parent
+            onClicked: gb.clicked()
+        }
+    }
+
+    Rectangle {
         anchors.fill: parent
         color: Theme.background
     }
 
-    //mainmusic
-    Item{
+    // =========================================================
+    // MAIN MUSIC CARD
+    // =========================================================
+    Item {
         id: music
         width: 485
         height: 570
@@ -32,57 +81,92 @@ Item{
         anchors.left: parent.left
         anchors.leftMargin: 32
 
-        Rectangle{
+        Rectangle {
             anchors.fill: parent
-            color: Theme.backgroundmusic
             radius: 32
+            border.width: 1
+            border.color: Theme.mpCardStroke
+
+            gradient: Gradient {
+                GradientStop { position: 0.0;  color: Theme.mpCardTop }
+                GradientStop { position: 0.55; color: Theme.mpCardMid }
+                GradientStop { position: 1.0;  color: Theme.mpCardBottom }
+            }
         }
 
-        Image {
-            id: imagemusic
-            width: 194
-            height: 149
-            source: "../assets/images/music_icon/album_icon.png"
-            fillMode: Image.PreserveAspectCrop
+        // ---------------- ALBUM ART ----------------
+        Item {
+            id: art
+            width: 176
+            height: 176
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
-            anchors.topMargin: 15
+            anchors.topMargin: 24
+
+            RectangularGlow {
+                anchors.fill: parent
+                glowRadius: 22
+                spread: 0.1
+                color: "#7B5CFF"
+                opacity: Theme.isDark ? 0.35 : 0.22
+                cornerRadius: 28 + glowRadius
+            }
+
+            Image {
+                id: artImg
+                anchors.fill: parent
+                source: "../assets/images/music_icon/album_icon.png"
+                fillMode: Image.PreserveAspectCrop
+                visible: false
+            }
+            Rectangle {
+                id: artMask
+                anchors.fill: parent
+                radius: 28
+                visible: false
+            }
+            OpacityMask {
+                anchors.fill: parent
+                source: artImg
+                maskSource: artMask
+            }
         }
-        //name
+
+        // ---------------- TITLE / ARTIST ----------------
         Item {
             id: namemusic
             width: 405
-            height: 51
+            height: 56
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.top: parent.top
-            anchors.topMargin: 232
+            anchors.top: art.bottom
+            anchors.topMargin: 18
 
             Text {
                 id: name
                 text: musicController.currentTitle
                 width: parent.width
-                height: 24
+                height: 30
                 horizontalAlignment: Text.AlignHCenter
                 elide: Text.ElideRight
-                font.pointSize: 20
-                color: Theme.text_color
+                font.pixelSize: 26
+                font.weight: Font.DemiBold
+                color: Theme.mpTextPrimary
             }
 
             Text {
                 id: nameartist
                 text: musicController.currentArtist
                 width: parent.width
-                height: 19
+                height: 22
                 horizontalAlignment: Text.AlignHCenter
                 elide: Text.ElideRight
                 anchors.bottom: parent.bottom
-                font.pointSize: 16
-                color: "#8A94A6" // light #6B7280
-
+                font.pixelSize: 17
+                color: Theme.mpTextSecondary
             }
         }
 
-        //progress
+        // ---------------- PROGRESS ----------------
         Item {
             id: progress
 
@@ -91,7 +175,7 @@ Item{
 
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: namemusic.bottom
-            anchors.topMargin: 28
+            anchors.topMargin: 24
 
             // 0.0 -> 1.0, driven by the real playback position
             readonly property real ratio: musicController.duration > 0
@@ -105,51 +189,69 @@ Item{
 
             Text {
                 id: timestart
-
                 text: musicpage.fmt(progress.dragging
                                     ? progress.dragRatio * musicController.duration
                                     : musicController.position)
-
                 width: 44
                 height: parent.height
-
+                verticalAlignment: Text.AlignVCenter
                 font.pixelSize: 13
-                color: Theme.musicCardTime
+                color: Theme.mpTextSecondary
             }
 
             Item {
                 id: progressBar
-
                 width: 285
-                height: 8
-
+                height: 6
                 anchors.centerIn: parent
 
-                clip: true
-
-                // Thanh nền
+                // track
                 Rectangle {
                     anchors.fill: parent
-
                     radius: height / 2
-
-                    color: Theme.musicProgressTrack
+                    color: Theme.mpTrack
                 }
 
-                // Thanh đã chạy
+                // fill (gradient xanh)
                 Rectangle {
                     id: progressFill
-
                     width: progressBar.width * progress.shownRatio
                     height: progressBar.height
-
                     radius: height / 2
 
-                    color: Theme.musicProgressFill
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0.0; color: Theme.mpProgressStart }
+                        GradientStop { position: 1.0; color: Theme.mpAccentLight }
+                    }
+                }
+
+                // dot phát sáng
+                Item {
+                    width: 16
+                    height: 16
+                    x: progressBar.width * progress.shownRatio - width / 2
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    RectangularGlow {
+                        anchors.fill: parent
+                        glowRadius: 8
+                        spread: 0.3
+                        color: Theme.mpAccent
+                        opacity: 0.85
+                        cornerRadius: 8 + glowRadius
+                    }
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 8
+                        color: "#FFFFFF"
+                        border.width: Theme.isDark ? 0 : 2
+                        border.color: Theme.mpAccent
+                    }
                 }
             }
 
-            // Seek area: taller than the bar so it is easy to hit with a finger
+            // Seek area: cao hơn thanh để dễ chạm
             MouseArea {
                 anchors.centerIn: progressBar
                 width: progressBar.width
@@ -177,75 +279,67 @@ Item{
 
             Text {
                 id: timetotal
-
                 text: musicpage.fmt(musicController.duration)
-
                 width: 44
                 height: parent.height
                 horizontalAlignment: Text.AlignRight
-
+                verticalAlignment: Text.AlignVCenter
                 font.pixelSize: 13
-                color: Theme.musicCardTime
-
+                color: Theme.mpTextSecondary
                 anchors.right: parent.right
             }
         }
 
-        //audio control
+        // ---------------- AUDIO CONTROL ----------------
         Item {
             id: audiocontrol
             width: 405
             height: 80
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: progress.bottom
-            anchors.topMargin: 28
+            anchors.topMargin: 22
 
-            //back
-            Rectangle{
+            // back
+            GlassButton {
                 id: back
                 width: 64
                 height: 64
-                radius: 32
-                color: Theme.buttonmusic
-                border.width: 1
-                border.color: Theme.strokemusic
+                iconSize: 26
+                iconSource: "../assets/images/music_icon/back_icon.svg"
+                enabled: musicController.hasMusic
                 anchors.right: playpause.left
-                anchors.top: parent.top
                 anchors.rightMargin: 24
-                anchors.topMargin: 8
-
-                Image {
-                    id: iconback
-                    source: "../assets/images/music_icon/back_icon.svg"
-                    fillMode: Image.PreserveAspectFit
-                    anchors.centerIn: parent
-                    visible: false
-                }
-                ColorOverlay {
-                        anchors.fill: iconback
-
-                        source: iconback
-
-                        color: Theme.text_color
-
-                        antialiasing: true
-                    }
-
-                MouseArea {
-                    anchors.fill: parent
-                    enabled: musicController.hasMusic
-                    onClicked: musicController.previous()
-                }
+                anchors.verticalCenter: playpause.verticalCenter
+                onClicked: musicController.previous()
             }
 
-            //play-pause
-            Rectangle{
+            // glow phía sau nút play
+            RectangularGlow {
+                anchors.fill: playpause
+                glowRadius: 18
+                spread: 0.15
+                color: Theme.mpAccent
+                opacity: Theme.isDark ? 0.55 : 0.4
+                cornerRadius: 40 + glowRadius
+            }
+
+            // play-pause
+            Rectangle {
                 id: playpause
                 width: 80
                 height: 80
                 radius: 40
-                color: "#2F80ED"
                 anchors.centerIn: parent
+                border.width: 1
+                border.color: Qt.rgba(1, 1, 1, 0.35)
+
+                scale: playMouse.pressed ? 0.95 : 1.0
+                Behavior on scale { NumberAnimation { duration: 90 } }
+
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: "#4FA3FF" }
+                    GradientStop { position: 1.0; color: "#1F63E8" }
+                }
 
                 Image {
                     id: iconplaypause
@@ -257,212 +351,68 @@ Item{
                 }
 
                 MouseArea {
+                    id: playMouse
                     anchors.fill: parent
                     enabled: musicController.hasMusic
                     onClicked: musicController.togglePlay()
                 }
             }
-            DropShadow {
-                    anchors.fill: playpause
 
-                    source: playpause
-
-                    horizontalOffset: 0
-                    verticalOffset: 4
-
-                    radius: 12
-                    samples: 25
-
-                    color: "#2F80ED"
-
-                    transparentBorder: true
-                }
-
-
-            //next
-            Rectangle{
+            // next
+            GlassButton {
                 id: forward
                 width: 64
                 height: 64
-                radius: 32
-                color: Theme.buttonmusic
-                border.width: 1
-                border.color: Theme.strokemusic
+                iconSize: 26
+                iconSource: "../assets/images/music_icon/forward_icon.svg"
+                enabled: musicController.hasMusic
                 anchors.left: playpause.right
-                anchors.top: parent.top
                 anchors.leftMargin: 24
-                anchors.topMargin: 8
-
-                Image {
-                    id: iconnext
-                    source: "../assets/images/music_icon/forward_icon.svg"
-                    fillMode: Image.PreserveAspectFit
-                    anchors.centerIn: parent
-                    visible: false
-                }
-                ColorOverlay {
-                        anchors.fill: iconnext
-
-                        source: iconnext
-
-                        color: Theme.text_color
-
-                        antialiasing: true
-                    }
-
-                MouseArea {
-                    anchors.fill: parent
-                    enabled: musicController.hasMusic
-                    onClicked: musicController.next()
-                }
+                anchors.verticalCenter: playpause.verticalCenter
+                onClicked: musicController.next()
             }
         }
 
-        //extra options
-
+        // ---------------- EXTRA OPTIONS ----------------
         Item {
             id: extraoptions
             width: 320
-            height: 52
+            height: 48
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: audiocontrol.bottom
-            anchors.topMargin: 28
+            anchors.topMargin: 20
 
             Row {
-                id: controlRow
+                spacing: 20
+                anchors.centerIn: parent
 
-                spacing: 16
-
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.verticalCenter: parent.verticalCenter
-
-                Item {
-                    width: 52
-                    height: 52
-
-                    Rectangle{
-                        anchors.fill: parent
-                        radius: 26
-                        color: Theme.buttonmusic
-                        border.width: 1
-                        border.color: Theme.strokemusic
-                    }
-                    Image {
-                        id: imageshuffle
-                        source: "../assets/images/music_icon/shuffle_icon.svg"
-                        fillMode: Image.PreserveAspectFit
-                        anchors.centerIn: parent
-                        visible: false
-                    }
-                    ColorOverlay {
-                            anchors.fill: imageshuffle
-
-                            source: imageshuffle
-
-                            color: Theme.text_color
-
-                            antialiasing: true
-                        }
-
+                GlassButton {
+                    width: 48; height: 48; iconSize: 20
+                    iconSource: "../assets/images/music_icon/shuffle_icon.svg"
                 }
-
-                Item {
-                    width: 52
-                    height: 52
-
-                    Rectangle{
-                        anchors.fill: parent
-                        radius: 26
-                        color: Theme.buttonmusic
-                        border.width: 1
-                        border.color: Theme.strokemusic
-                    }
-                    Image {
-                        id: imageheart
-                        source: "../assets/images/music_icon/heart_icon.svg"
-                        fillMode: Image.PreserveAspectFit
-                        anchors.centerIn: parent
-                        visible: false
-                    }
-                    ColorOverlay {
-                            anchors.fill: imageheart
-
-                            source: imageheart
-
-                            color: Theme.text_color
-
-                            antialiasing: true
-                        }
+                GlassButton {
+                    width: 48; height: 48; iconSize: 20
+                    iconSource: "../assets/images/music_icon/heart_icon.svg"
                 }
-
-                Item {
-                    width: 52
-                    height: 52
-
-                    Rectangle{
-                        anchors.fill: parent
-                        radius: 26
-                        color: Theme.buttonmusic
-                        border.width: 1
-                        border.color: Theme.strokemusic
-                    }
-                    Image {
-                        id: imagemore
-                        source: "../assets/images/music_icon/more_icon.svg"
-                        fillMode: Image.PreserveAspectFit
-                        anchors.centerIn: parent
-                        visible: false
-                    }
-                    ColorOverlay {
-                            anchors.fill: imagemore
-
-                            source: imagemore
-
-                            color: Theme.text_color
-
-                            antialiasing: true
-                        }
+                GlassButton {
+                    width: 48; height: 48; iconSize: 20
+                    iconSource: "../assets/images/music_icon/more_icon.svg"
                 }
-
-                Item {
-                    width: 52
-                    height: 52
-
-                    Rectangle{
-                        anchors.fill: parent
-                        radius: 26
-                        color: Theme.buttonmusic
-                        border.width: 1
-                        border.color: Theme.strokemusic
-                    }
-                    Image {
-                        id: imagevector
-                        source: "../assets/images/music_icon/Vector_icon.svg"
-                        fillMode: Image.PreserveAspectFit
-                        anchors.centerIn: parent
-                        visible: false
-                    }
-                    ColorOverlay {
-                            anchors.fill: imagevector
-
-                            source: imagevector
-
-                            color: Theme.text_color
-
-                            antialiasing: true
-                        }
+                GlassButton {
+                    width: 48; height: 48; iconSize: 20
+                    iconSource: "../assets/images/music_icon/Vector_icon.svg"
                 }
             }
         }
 
-        // Volume control
+        // ---------------- VOLUME ----------------
         Item {
             id: volumeControl
             width: 340
             height: 32
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: extraoptions.bottom
-            anchors.topMargin: 12
+            anchors.topMargin: 18
 
             Image {
                 id: volumeLeftIcon
@@ -471,7 +421,14 @@ Item{
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 source: "../assets/images/setting_icon/volumn_left_icon.svg"
+                sourceSize: Qt.size(40, 40)
                 fillMode: Image.PreserveAspectFit
+                visible: false
+            }
+            ColorOverlay {
+                anchors.fill: volumeLeftIcon
+                source: volumeLeftIcon
+                color: Theme.mpTextSecondary
             }
 
             Rectangle {
@@ -479,17 +436,42 @@ Item{
                 width: 285
                 height: 6
                 radius: 3
-
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.verticalCenter: parent.verticalCenter
-
-                color: Theme.musicProgressTrack
+                anchors.centerIn: parent
+                color: Theme.mpTrack
 
                 Rectangle {
                     width: parent.width * musicController.volume
                     height: parent.height
                     radius: 3
-                    color: Theme.musicProgressFill
+
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0.0; color: Theme.mpProgressStart }
+                        GradientStop { position: 1.0; color: Theme.mpAccentLight }
+                    }
+                }
+
+                Item {
+                    width: 14
+                    height: 14
+                    x: volumeTrack.width * musicController.volume - width / 2
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    RectangularGlow {
+                        anchors.fill: parent
+                        glowRadius: 6
+                        spread: 0.3
+                        color: Theme.mpAccent
+                        opacity: 0.8
+                        cornerRadius: 7 + glowRadius
+                    }
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 7
+                        color: "#FFFFFF"
+                        border.width: Theme.isDark ? 0 : 2
+                        border.color: Theme.mpAccent
+                    }
                 }
             }
 
@@ -500,11 +482,19 @@ Item{
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 source: "../assets/images/setting_icon/volumn_right_icon.svg"
+                sourceSize: Qt.size(40, 40)
                 fillMode: Image.PreserveAspectFit
+                visible: false
+            }
+            ColorOverlay {
+                anchors.fill: volumeRightIcon
+                source: volumeRightIcon
+                color: Theme.mpTextSecondary
             }
 
             MouseArea {
                 anchors.fill: parent
+                preventStealing: true
 
                 function setFrom(x) {
                     // Chỉ tính phần nằm trên volumeTrack
@@ -513,20 +503,15 @@ Item{
                             Math.max(0, Math.min(1, trackX / volumeTrack.width))
                 }
 
-                onPressed: function(mouse) {
-                    setFrom(mouse.x)
-                }
-
-                onPositionChanged: function(mouse) {
-                    if (pressed)
-                        setFrom(mouse.x)
-                }
+                onPressed: function(mouse) { setFrom(mouse.x) }
+                onPositionChanged: function(mouse) { if (pressed) setFrom(mouse.x) }
             }
         }
-
     }
 
-    //playlist
+    // =========================================================
+    // PLAYLIST
+    // =========================================================
     Item {
         id: playlist
         width: 368
@@ -535,25 +520,50 @@ Item{
         anchors.right: parent.right
         anchors.rightMargin: 11
 
-        Rectangle{
+        Rectangle {
             anchors.fill: parent
-            color: Theme.backgroundmusic
-            border.width: 1
-            border.color: Theme.strokemusic
             radius: 32
+            border.width: 1
+            border.color: Theme.mpListStroke
+
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Theme.mpListTop }
+                GradientStop { position: 1.0; color: Theme.mpListBottom }
+            }
+        }
+
+        // thanh nhấn xanh bên trái tiêu đề
+        Rectangle {
+            id: headerBar
+            width: 4
+            height: 28
+            radius: 2
+            color: Theme.mpAccent
+            anchors.left: parent.left
+            anchors.leftMargin: 28
+            anchors.top: parent.top
+            anchors.topMargin: 30
         }
 
         Text {
             id: queue
             text: qsTr("Play list")
-            width: 80
-            height: 24
-            anchors.left: parent.left
-            anchors.top: parent.top
-            anchors.leftMargin: 32
-            anchors.topMargin: 32
-            font.pixelSize: 20
-            color: Theme.text_color
+            anchors.left: headerBar.right
+            anchors.leftMargin: 12
+            anchors.verticalCenter: headerBar.verticalCenter
+            font.pixelSize: 22
+            font.weight: Font.DemiBold
+            color: Theme.mpTextPrimary
+        }
+
+        Text {
+            text: qsTr("%1 tracks").arg(musicList.count)
+            anchors.right: parent.right
+            anchors.rightMargin: 28
+            anchors.verticalCenter: headerBar.verticalCenter
+            font.pixelSize: 14
+            color: Theme.mpTextSecondary
+            visible: musicController.hasMusic
         }
 
         Text {
@@ -561,21 +571,22 @@ Item{
             visible: !musicController.hasMusic
             text: qsTr("No music found")
             font.pixelSize: 18
-            color: "#8A94A6"
+            color: Theme.mpTextSecondary
         }
 
         ListView {
             id: musicList
 
-            width: 304
-            height: 428
-
-            anchors.top: queue.bottom
-            anchors.topMargin: 24
-            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: headerBar.bottom
+            anchors.topMargin: 22
+            anchors.left: parent.left
+            anchors.leftMargin: 28
+            anchors.right: parent.right
+            anchors.rightMargin: 28
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 28
 
             spacing: 12
-
             clip: true
 
             model: musicController.tracks
@@ -592,10 +603,10 @@ Item{
                            ? musicpage.fmt(musicController.duration) : ""
 
                 selected: musicController.currentIndex === index
+                playing: musicController.playing
 
                 MouseArea {
                     anchors.fill: parent
-
                     onClicked: musicController.playIndex(index)
                 }
             }

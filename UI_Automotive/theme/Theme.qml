@@ -120,45 +120,39 @@ QtObject {
                        isDark ? "#2A2636" : "#E5E7EB"
 
     // ── Music Card colors ────────────────────────────────
-    //backgroundmainmusic
-    readonly property string backgroundmusic:
-              isDark ? "#121622" : "#FFFFFF"
-    //stroke
-    readonly property string strokemusic:
-                 isDark ? "#1E2538" : "#E5E7EB"
-    //color buttons
-    readonly property string buttonmusic:
-                    isDark ? "#1E2538" : "#F3F4F6"
-    // Card
-    readonly property string musicCardBackground:
-           isDark ? "#1B2234" : "#FFFFFF"
+        // ── Music page (glass style) ────────────────────────
+        readonly property string mpAccent:        "#2F80ED"
+        readonly property string mpAccentLight:   isDark ? "#5AB0FF" : "#4D9BFF"
+        readonly property string mpProgressStart: "#1E6BFF"
 
-    readonly property string musicCardBorder:
-           isDark ? "#959595" : "#959595"
+        // card chính
+        readonly property string mpCardTop:       isDark ? "#1C3180" : "#DCE8FF"
+        readonly property string mpCardMid:       isDark ? "#121740" : "#F4F6FF"
+        readonly property string mpCardBottom:    isDark ? "#3A2380" : "#E6DCFF"
+        readonly property string mpCardStroke:    isDark ? "#34429E" : "#C9D3F2"
 
-    // Selected border
-    readonly property string musicCardBorderSelected:
-           "#2F80ED"
+        // playlist
+        readonly property string mpListTop:       isDark ? "#171C4A" : "#FFFFFF"
+        readonly property string mpListBottom:    isDark ? "#0E1230" : "#F1F4FC"
+        readonly property string mpListStroke:    isDark ? "#262E73" : "#D8DFF2"
 
-    // Song name
-    readonly property string musicCardTitle:
-           isDark ? "#FFFFFF" : "#1A1A2E"
+        // chữ / icon / thanh
+        readonly property string mpTextPrimary:   isDark ? "#FFFFFF" : "#111827"
+        readonly property string mpTextSecondary: isDark ? "#9AA5DA" : "#6B7280"
+        readonly property string mpIcon:          isDark ? "#FFFFFF" : "#1F2937"
+        readonly property string mpTrack:         isDark ? "#24FFFFFF" : "#CBD3E8"
 
-    // Artist
-    readonly property string musicCardArtist:
-           isDark ? "#8A94A6" : "#6B7280"
+        // nút tròn kiểu kính
+        readonly property string mpGlassFill:     isDark ? "#0FFFFFFF" : "#B3FFFFFF"
+        readonly property string mpGlassPressed:  isDark ? "#24FFFFFF" : "#DCE4FA"
+        readonly property string mpGlassStroke:   isDark ? "#24FFFFFF" : "#CBD3EB"
 
-    // Time
-    readonly property string musicCardTime:
-           isDark ? "#8A94A6" : "#6B7280"
-
-    // Music image
-    readonly property string musicCardImage:
-           "../assets/images/music_icon/music_icon.png"
-
-    readonly property string musicProgressFill: "#2F80ED"
-
-    readonly property string musicProgressTrack:
-           isDark ? "#1E2538" : "#E5E7EB"
+        // item trong playlist
+        readonly property string mpItemBg:             isDark ? "#0AFFFFFF" : "#FFFFFF"
+        readonly property string mpItemBgSelected:     isDark ? "#1F2F80ED" : "#1A2F80ED"
+        readonly property string mpItemStroke:         isDark ? "#1AFFFFFF" : "#E1E6F3"
+        readonly property string mpItemStrokeSelected: "#3B8CFF"
+        readonly property string mpItemArtist:         isDark ? "#8A94C8" : "#6B7280"
+        readonly property string mpItemTime:           isDark ? "#AEB6E3" : "#6B7280"
 
 }
