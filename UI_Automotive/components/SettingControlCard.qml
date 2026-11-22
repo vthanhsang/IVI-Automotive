@@ -5,7 +5,6 @@ import theme 1.0
 Item {
     id: root
 
-
     width: 253
     height: 181
 
@@ -16,329 +15,202 @@ Item {
     property string mainText: "Auto Brightness"
 
     // Mô tả
-    property string description:
-        "Adjust brightness based on ambient light"
+    property string description: "Adjust brightness based on ambient light"
 
     // Tiêu đề của slider
-    property string sliderText:
-        "Brightness Level"
+    property string sliderText: "Brightness Level"
 
-    // Icon bên trái slider
+    // Icon bên trái / phải slider
     property string leftIconSource: ""
-
-    // Icon bên phải slider
     property string rightIconSource: ""
 
     property bool switchChecked: true
-
     property bool switchVisible: true
-
     property bool sliderVisible: true
 
     // 0.0 -> 1.0
     property real sliderValue: 0.7
 
-    property color sliderTrackColor:
-        Theme.brightnessTrack
-
-    property color sliderFillColor:
-        "#2F80ED"
-
-    property color iconColor:
-        "#8A8795"
-
+    property color sliderTrackColor: Theme.mpTrack
+    property color sliderFillColor: Theme.mpAccentLight
+    property color iconColor: Theme.mpTextSecondary
 
     signal switchClicked(bool checked)
-    signal sliderMoved(real value)
+    signal sliderMoved(real value)   // phát ra khi người dùng kéo, 0.0 -> 1.0
 
-
+    // =========================================================
+    // CARD
+    // =========================================================
     Rectangle {
         id: card
-
         anchors.fill: parent
-
         radius: 20
-
-        color: Theme.card_status_background
-
         border.width: 1
+        border.color: Theme.mpListStroke
 
-        border.color:
-            Theme.card_status_stroke
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: Theme.mpListTop }
+            GradientStop { position: 1.0; color: Theme.mpListBottom }
+        }
+    }
+
+    // ---------- Tiêu đề có thanh nhấn xanh ----------
+    Rectangle {
+        id: titleBar
+        width: 4
+        height: 16
+        radius: 2
+        color: Theme.mpAccent
+        anchors.left: parent.left
+        anchors.leftMargin: 20
+        anchors.top: parent.top
+        anchors.topMargin: 22
     }
 
     Text {
         id: titleText
-
-        text:  root.title
-
-        color: Theme.text_color
-
+        text: root.title
+        color: Theme.mpTextPrimary
         font.pixelSize: 16
-        font.bold: true
-
-        anchors.left: parent.left
-        anchors.leftMargin: 20
-
-        anchors.top: parent.top
-        anchors.topMargin: 20
+        font.weight: Font.DemiBold
+        anchors.left: titleBar.right
+        anchors.leftMargin: 10
+        anchors.verticalCenter: titleBar.verticalCenter
     }
 
-
     // =========================================================
-    // SWITCH
+    // SWITCH (giữ chỗ để layout không đổi)
     // =========================================================
-
     Item {
         id: switchButton
-
         visible: root.switchVisible
-
         width: 56
         height: 29
-
         anchors.right: parent.right
         anchors.rightMargin: 27
-
         anchors.top: parent.top
         anchors.topMargin: 19
     }
 
-
     // =========================================================
     // MAIN TEXT + DESCRIPTION
     // =========================================================
-
     Item {
         id: textArea
-
         width: 213.33
         height: 30
-
-        anchors.horizontalCenter:
-            parent.horizontalCenter
-
-        anchors.top:
-            switchButton.visible
-            ? switchButton.bottom
-            : parent.top
-
-        anchors.topMargin:
-            switchButton.visible
-            ? 11
-            : 62
-
-
-        // -----------------------------------------------------
-        // MAIN TEXT
-        // -----------------------------------------------------
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: switchButton.visible ? switchButton.bottom : parent.top
+        anchors.topMargin: switchButton.visible ? 11 : 62
 
         Text {
             id: mainTextItem
-
             text: root.mainText
-
-            color: Theme.text_color
-
+            color: Theme.mpTextPrimary
             font.pixelSize: 13
-
             anchors.left: parent.left
-
             anchors.top: parent.top
         }
 
-
-        // -----------------------------------------------------
-        // DESCRIPTION
-        // -----------------------------------------------------
-
         Text {
             id: descriptionText
-
             text: root.description
-
             width: parent.width
-
-            color: "#8A8795"
-
+            color: Theme.mpTextSecondary
             font.pixelSize: 10
-
             elide: Text.ElideRight
-
             anchors.left: parent.left
-
             anchors.bottom: parent.bottom
         }
     }
-
 
     // =========================================================
     // DIVIDER
     // =========================================================
-
     Rectangle {
         id: divider
-
         visible: root.sliderVisible
-
         width: 213.33
         height: 1
-
-        anchors.horizontalCenter:
-            parent.horizontalCenter
-
-        anchors.top:
-            textArea.bottom
-
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: textArea.bottom
         anchors.topMargin: 16
-
-        color: Theme.card_status_stroke
+        color: Theme.mpGlassStroke
     }
-
 
     // =========================================================
     // SLIDER AREA
     // =========================================================
-
     Item {
         id: sliderArea
-
         visible: root.sliderVisible
-
         width: 213.33
         height: 44
-
-        anchors.horizontalCenter:
-            parent.horizontalCenter
-
-        anchors.top:
-            divider.bottom
-
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: divider.bottom
         anchors.topMargin: 16
-
-
-        // -----------------------------------------------------
-        // SLIDER TITLE
-        // -----------------------------------------------------
 
         Text {
             id: sliderTitle
-
             text: root.sliderText
-
-            color: "#8A8795"
-
+            color: Theme.mpTextSecondary
             font.pixelSize: 13
-
             anchors.left: parent.left
-
             anchors.top: parent.top
         }
 
-
-        // -----------------------------------------------------
-        // SLIDER
-        // -----------------------------------------------------
-
         Item {
             id: slider
-
             width: parent.width
             height: 20
-
             anchors.bottom: parent.bottom
 
-
-            // =================================================
-            // LEFT ICON
-            // =================================================
-
+            // ---------- LEFT ICON ----------
             Image {
                 id: leftIcon
-
-                visible:
-                    root.leftIconSource !== ""
-
-                source:
-                    root.leftIconSource
-
+                visible: false
+                source: root.leftIconSource
                 width: 20
                 height: 20
-
-                fillMode:
-                    Image.PreserveAspectFit
-
-                anchors.left:
-                    parent.left
-
-                anchors.verticalCenter:
-                    parent.verticalCenter
-
-                opacity: 0.7
+                sourceSize: Qt.size(40, 40)
+                fillMode: Image.PreserveAspectFit
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
             }
-
             ColorOverlay {
-                visible: leftIcon.visible
-
+                visible: root.leftIconSource !== ""
                 anchors.fill: leftIcon
-
                 source: leftIcon
-
                 color: root.iconColor
             }
 
-
-            // =================================================
-            // RIGHT ICON
-            // =================================================
-
+            // ---------- RIGHT ICON ----------
             Image {
                 id: rightIcon
-
-                visible:
-                    root.rightIconSource !== ""
-
-                source:
-                    root.rightIconSource
-
+                visible: false
+                source: root.rightIconSource
                 width: 20
                 height: 20
-
-                fillMode:
-                    Image.PreserveAspectFit
-
-                anchors.right:
-                    parent.right
-
-                anchors.verticalCenter:
-                    parent.verticalCenter
-
-                opacity: 0.7
+                sourceSize: Qt.size(40, 40)
+                fillMode: Image.PreserveAspectFit
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
             }
-
             ColorOverlay {
-                visible: rightIcon.visible
-
+                visible: root.rightIconSource !== ""
                 anchors.fill: rightIcon
-
                 source: rightIcon
-
                 color: root.iconColor
             }
 
-
-            // =================================================
-            // TRACK AREA
-            // =================================================
-
+            // ---------- TRACK AREA ----------
             Item {
                 id: trackArea
-
                 width: 162
                 height: parent.height
                 anchors.horizontalCenter: parent.horizontalCenter
 
-                readonly property real knobSize: 20
+                readonly property real knobSize: 18
                 readonly property real usableWidth: width - knobSize
                 readonly property real clamped: Math.max(0, Math.min(1, root.sliderValue))
 
@@ -352,7 +224,7 @@ Item {
                     color: root.sliderTrackColor
                 }
 
-                // FILL (kết thúc đúng tâm dot)
+                // FILL (gradient, kết thúc đúng tâm dot)
                 Rectangle {
                     id: fill
                     width: dot.x + dot.width / 2
@@ -360,25 +232,36 @@ Item {
                     radius: height / 2
                     anchors.left: track.left
                     anchors.verticalCenter: track.verticalCenter
-                    color: root.sliderFillColor
+
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0.0; color: Theme.mpProgressStart }
+                        GradientStop { position: 1.0; color: root.sliderFillColor }
+                    }
                 }
 
-                // DOT
-                Rectangle {
+                // DOT phát sáng
+                Item {
                     id: dot
                     width: trackArea.knobSize
                     height: trackArea.knobSize
-                    radius: width / 2
                     anchors.verticalCenter: track.verticalCenter
                     x: trackArea.usableWidth * trackArea.clamped
-                    color: root.sliderFillColor
 
+                    RectangularGlow {
+                        anchors.fill: parent
+                        glowRadius: 7
+                        spread: 0.3
+                        color: Theme.mpAccent
+                        opacity: 0.8
+                        cornerRadius: width / 2 + glowRadius
+                    }
                     Rectangle {
-                        width: 16
-                        height: 16
-                        radius: 8
-                        anchors.centerIn: parent
+                        anchors.fill: parent
+                        radius: width / 2
                         color: "#FFFFFF"
+                        border.width: Theme.isDark ? 0 : 2
+                        border.color: Theme.mpAccent
                     }
                 }
 
