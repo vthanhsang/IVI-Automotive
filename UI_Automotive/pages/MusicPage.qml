@@ -67,7 +67,24 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: Theme.background
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: Theme.mpAiBgTop }
+            GradientStop { position: 0.7; color: Theme.background }
+        }
+    }
+
+    RadialGradient {
+        width: 760
+        height: 360
+        x: musicpage.width / 2 - width / 2
+        y: -height / 2
+        horizontalRadius: width / 2
+        verticalRadius: height / 2
+
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: Qt.rgba(0.18, 0.5, 0.93, Theme.isDark ? 0.28 : 0.18) }
+            GradientStop { position: 1.0; color: "transparent" }
+        }
     }
 
     // =========================================================
