@@ -1,0 +1,5 @@
+../Autosar/MCAL/Mcu.c:17:6:Mcu_Init	4	static
+../Autosar/MCAL/Mcu.c:25:8:Mcu_GetTickMs	8	static
+../Autosar/MCAL/Mcu.c:31:8:Mcu_GetCycleCount	4	static
+../Autosar/MCAL/Mcu.c:41:8:Mcu_ElapsedUs	16	static
+../Autosar/MCAL/Mcu.c:47:6:Mcu_DelayUs	24	static

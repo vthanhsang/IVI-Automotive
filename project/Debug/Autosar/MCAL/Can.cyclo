@@ -1,0 +1,4 @@
+../Autosar/MCAL/Can.c:19:16:Can_Init	4
+../Autosar/MCAL/Can.c:76:16:Can_Write	7
+../Autosar/MCAL/Can.c:121:6:Can_MainFunction_Read	5
+../Autosar/MCAL/Can.c:146:6:Can_GetStatus	2

@@ -1,0 +1,42 @@
+################################################################################
+# Automatically-generated file. Do not edit!
+# Toolchain: GNU Tools for STM32 (12.3.rel1)
+################################################################################
+
+# Add inputs and outputs from these tool invocations to the build variables 
+C_SRCS += \
+../Autosar/Config/Adc_Cfg.c \
+../Autosar/Config/CanIf_Cfg.c \
+../Autosar/Config/Can_Cfg.c \
+../Autosar/Config/Dio_Cfg.c \
+../Autosar/Config/Os_Cfg.c \
+../Autosar/Config/Port_Cfg.c 
+
+OBJS += \
+./Autosar/Config/Adc_Cfg.o \
+./Autosar/Config/CanIf_Cfg.o \
+./Autosar/Config/Can_Cfg.o \
+./Autosar/Config/Dio_Cfg.o \
+./Autosar/Config/Os_Cfg.o \
+./Autosar/Config/Port_Cfg.o 
+
+C_DEPS += \
+./Autosar/Config/Adc_Cfg.d \
+./Autosar/Config/CanIf_Cfg.d \
+./Autosar/Config/Can_Cfg.d \
+./Autosar/Config/Dio_Cfg.d \
+./Autosar/Config/Os_Cfg.d \
+./Autosar/Config/Port_Cfg.d 
+
+
+# Each subdirectory must supply rules for building sources it contributes
+Autosar/Config/%.o Autosar/Config/%.su Autosar/Config/%.cyclo: ../Autosar/Config/%.c Autosar/Config/subdir.mk
+	arm-none-eabi-gcc "$<" -mcpu=cortex-m3 -std=gnu11 -g3 -DDEBUG -DUSE_HAL_DRIVER -DSTM32F103xB -c -I../Autosar/Config -I../Autosar/Common -I../Autosar/ECUAL -I../Autosar/RTE -I../Autosar/Services -I../Autosar/MCAL -I../App -I../Core/Inc -I../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -I../Drivers/STM32F1xx_HAL_Driver/Inc -I../Drivers/CMSIS/Device/ST/STM32F1xx/Include -I../Drivers/CMSIS/Include -O0 -ffunction-sections -fdata-sections -Wall -fstack-usage -fcyclomatic-complexity -MMD -MP -MF"$(@:%.o=%.d)" -MT"$@" --specs=nano.specs -mfloat-abi=soft -mthumb -o "$@"
+
+clean: clean-Autosar-2f-Config
+
+clean-Autosar-2f-Config:
+	-$(RM) ./Autosar/Config/Adc_Cfg.cyclo ./Autosar/Config/Adc_Cfg.d ./Autosar/Config/Adc_Cfg.o ./Autosar/Config/Adc_Cfg.su ./Autosar/Config/CanIf_Cfg.cyclo ./Autosar/Config/CanIf_Cfg.d ./Autosar/Config/CanIf_Cfg.o ./Autosar/Config/CanIf_Cfg.su ./Autosar/Config/Can_Cfg.cyclo ./Autosar/Config/Can_Cfg.d ./Autosar/Config/Can_Cfg.o ./Autosar/Config/Can_Cfg.su ./Autosar/Config/Dio_Cfg.cyclo ./Autosar/Config/Dio_Cfg.d ./Autosar/Config/Dio_Cfg.o ./Autosar/Config/Dio_Cfg.su ./Autosar/Config/Os_Cfg.cyclo ./Autosar/Config/Os_Cfg.d ./Autosar/Config/Os_Cfg.o ./Autosar/Config/Os_Cfg.su ./Autosar/Config/Port_Cfg.cyclo ./Autosar/Config/Port_Cfg.d ./Autosar/Config/Port_Cfg.o ./Autosar/Config/Port_Cfg.su
+
+.PHONY: clean-Autosar-2f-Config
+

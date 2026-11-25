@@ -57,6 +57,8 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
+#define BATTERY_ADC_Pin GPIO_PIN_5
+#define BATTERY_ADC_GPIO_Port GPIOA
 #define DHT11_DATA_Pin GPIO_PIN_6
 #define DHT11_DATA_GPIO_Port GPIOA
 

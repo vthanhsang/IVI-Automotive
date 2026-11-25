@@ -1,0 +1,2 @@
+../Autosar/MCAL/Adc.c:37:16:Adc_Init	32	static
+../Autosar/MCAL/Adc.c:86:16:Adc_ReadChannel	32	static

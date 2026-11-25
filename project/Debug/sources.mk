@@ -22,6 +22,12 @@ C_DEPS :=
 
 # Every subdirectory with source files must be described here
 SUBDIRS := \
+App \
+Autosar/Config \
+Autosar/ECUAL \
+Autosar/MCAL \
+Autosar/RTE \
+Autosar/Services \
 Core/Src \
 Core/Startup \
 Drivers/STM32F1xx_HAL_Driver/Src \
