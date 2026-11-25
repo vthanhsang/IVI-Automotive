@@ -10,6 +10,8 @@
 #include "controllers/AIAssistantController.h"
 #include "controllers/PhotonGeocoder.h"
 #include "controllers/NavigationState.h"
+#include "controllers/CanManager.h"
+#include "controllers/VehicleController.h"
 
 int main(int argc, char *argv[])
 {
@@ -26,6 +28,8 @@ int main(int argc, char *argv[])
     //theme manager
     ThemeManager themeManager;
 
+    CanManager canManager;
+    VehicleController vehicleController(&canManager);
 
     //monitor
     SystemMonitor systemMonitor;
@@ -42,6 +46,8 @@ int main(int argc, char *argv[])
     QQmlApplicationEngine engine;
 
     engine.rootContext()->setContextProperty("aiAssistant", &aiAssistant);
+    engine.rootContext()->setContextProperty("vehicleController", &vehicleController);
+    canManager.start("can0");
 
 
     // Đăng ký Theme.qml là singleton với tên "Theme"

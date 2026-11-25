@@ -29,7 +29,9 @@ SOURCES += \
     controllers/AIAssistantController.cpp \
     controllers/AIWebSocketClient.cpp \
     controllers/PhotonGeocoder.cpp \
-    controllers/NavigationState.cpp
+    controllers/NavigationState.cpp \
+    controllers/CanManager.cpp \
+    controllers/VehicleController.cpp
 
 HEADERS += \
     languages/LanguageManager.h \
@@ -41,7 +43,9 @@ HEADERS += \
     controllers/AIAssistantController.h \
     controllers/AIWebSocketClient.h \
     controllers/PhotonGeocoder.h \
-    controllers/NavigationState.h
+    controllers/NavigationState.h \
+    controllers/CanManager.h \
+    controllers/VehicleController.h
 
 RESOURCES += qml.qrc
 

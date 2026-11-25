@@ -5,11 +5,13 @@ import theme 1.0
 
 Item {
     id: home
-    // ── Trạng thái xe (sau này nối với C++ / vehicleState) ──
-    property int    batteryLevel: 20
-    property bool   lightOn:      true
+    // ── Trạng thái xe
+    readonly property bool online: vehicleController.online
+    property int    batteryLevel: vehicleController.potPercent
+    property bool   lightOn:      vehicleController.ledOn
     property bool   doorsLocked:  false
-    property real   cabinTemp:    21.5
+    property real   cabinTemp:    vehicleController.temperature
+    property int    cabinHumidity: vehicleController.humidity
 
     // ── Màu theo trạng thái ──
     readonly property color colorGood:    "#10B981"  // xanh lá
@@ -32,7 +34,7 @@ Item {
         }
         RoadLines {
             anchors.fill: parent
-            speed: vehicleController.speed   // hoặc số cố định để test
+            speed: batteryLevel   // hoặc số cố định để test
         }
     }
 
@@ -43,7 +45,7 @@ Item {
         source: "../assets/images/home_icon/car_icon.png"
 
         SequentialAnimation on y {
-            running: road.speed > 0
+            running: batteryLevel > 0
             loops: Animation.Infinite
             NumberAnimation { to: 322; duration: 900; easing.type: Easing.InOutSine }
             NumberAnimation { to: 320; duration: 900; easing.type: Easing.InOutSine }
@@ -250,8 +252,9 @@ Item {
                 id: card1
                 iconSource: "../assets/images/home_icon/battery_icon.svg"
                 titleText: "Battery Level"
-                valueText: batteryLevel + "%"
-                color_icon: batteryLevel <= 20 ? colorDanger
+                valueText: home.online ? batteryLevel + "%" : "--"
+                color_icon: !home.online ? colorNeutral
+                          : batteryLevel <= 20 ? colorDanger
                           : batteryLevel <= 50 ? colorWarn
                           : colorGood
                 valueColor: color_icon
@@ -265,6 +268,10 @@ Item {
                 valueText: lightOn ? "Light On" : "Light Off"
                 color_icon: lightOn ? colorWarn : colorNeutral
                 valueColor: lightOn ? colorWarn : Theme.cardTextValue
+                MouseArea {
+                                    anchors.fill: parent
+                                    onClicked: vehicleController.setLed(!vehicleController.ledOn)
+                                }
             }
 
             // Cửa: khóa = xanh, mở = đỏ
@@ -282,8 +289,10 @@ Item {
                 id: card4
                 iconSource: "../assets/images/home_icon/climate_icon.svg"
                 titleText: "Climate Control"
-                valueText: cabinTemp.toFixed(1) + "°C"
-                color_icon: cabinTemp < 18 ? "#3B82F6"
+                valueText: (home.online && vehicleController.climateValid)
+                           ? cabinTemp.toFixed(0) + "°C · " + cabinHumidity + "%" : "--"
+                color_icon: !(home.online && vehicleController.climateValid) ? colorNeutral
+                          : cabinTemp < 18 ? "#3B82F6"
                           : cabinTemp > 26 ? "#F97316"
                           : colorNeutral
             }
