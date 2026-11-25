@@ -13,6 +13,9 @@ Item {
     property real   cabinTemp:    vehicleController.temperature
     property int    cabinHumidity: vehicleController.humidity
 
+    property int speedLimit: 120
+    readonly property bool overSpeed: online && vehicleController.speed > speedLimit
+
     // ── Màu theo trạng thái ──
     readonly property color colorGood:    "#10B981"  // xanh lá
     readonly property color colorWarn:    "#FBBF24"  // vàng
@@ -34,7 +37,7 @@ Item {
         }
         RoadLines {
             anchors.fill: parent
-            speed: batteryLevel   // hoặc số cố định để test
+            speed: vehicleController.speed   // hoặc số cố định để test
         }
     }
 
@@ -45,7 +48,7 @@ Item {
         source: "../assets/images/home_icon/car_icon.png"
 
         SequentialAnimation on y {
-            running: batteryLevel > 0
+            running: vehicleController.speed > 0
             loops: Animation.Infinite
             NumberAnimation { to: 322; duration: 900; easing.type: Easing.InOutSine }
             NumberAnimation { to: 320; duration: 900; easing.type: Easing.InOutSine }
@@ -74,13 +77,13 @@ Item {
             id: textkilometer
             width: 50
             height: 44
-            text: qsTr("80")
+            text: home.online ? vehicleController.speed : "--"
             font.bold: true
             font.pixelSize: 36
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
             anchors.topMargin: 16
-            color: Theme.homeTextPrimary
+            color: home.overSpeed ? colorDanger : Theme.homeTextPrimary
             horizontalAlignment: Text.AlignHCenter
         }
         Text {
@@ -108,7 +111,7 @@ Item {
                 x: 0
                 width: 6
                 height: 6
-                color: "#10B981"
+                color: home.overSpeed ? colorDanger : colorGood
                 radius: 6
                 anchors.verticalCenter: parent.verticalAlignment
                 anchors.top: parent.top
@@ -117,8 +120,8 @@ Item {
             }
             Text {
                 id: textmaxunit
-                text: qsTr("MAX 80")
-                color: "#10B981"
+                text: qsTr("MAX ") + home.speedLimit
+                color: home.overSpeed ? colorDanger : colorGood
                 font.pixelSize: 13
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.left: dot.right

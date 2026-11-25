@@ -4,6 +4,7 @@
 namespace {
 constexpr quint32 ID_POT     = 0x101;  // [0..1]=raw LE, [2]=percent
 constexpr quint32 ID_CLIMATE = 0x102;  // [0]=temp, [1]=hum, [2]=status (0=OK)
+constexpr quint32 ID_SPEED   = 0x103;
 constexpr quint32 ID_LED_CMD = 0x200;  // [0]=LED on/off
 constexpr int     DHT_FAIL_LIMIT = 5;  // lỗi liên tiếp >= 5 lần (~5 s) mới coi là mất cảm biến
 }
@@ -25,6 +26,9 @@ void VehicleController::onFrame(quint32 id, const QByteArray &d)
     if (id == ID_POT && d.size() >= 3) {
         upd(m_potRaw, int(quint8(d[0])) | (int(quint8(d[1])) << 8));
         upd(m_potPct, qBound(0, int(quint8(d[2])), 100));
+    } else if (id == ID_SPEED && d.size() >= 3) {
+        upd(m_speedRaw, int(quint8(d[0])) | (int(quint8(d[1])) << 8));
+        upd(m_speed,    qBound(0, int(quint8(d[2])), 180));
     } else if (id == ID_CLIMATE && d.size() >= 3) {
         // Khi status != 0, ECU giữ giá trị tốt gần nhất -> vẫn cập nhật bình thường
         upd(m_temp, int(quint8(d[0])));
@@ -44,6 +48,9 @@ void VehicleController::checkTimeout()
 {
     if (m_online && (!m_lastRx.isValid() || m_lastRx.elapsed() > 1500))
         setOnline(false);
+        m_speed = 0;
+        emit changed();
+
 }
 
 void VehicleController::setOnline(bool v)
