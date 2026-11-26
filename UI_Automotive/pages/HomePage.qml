@@ -35,9 +35,13 @@ Item {
                                  : "../assets/images/home_icon/back3.png"
             fillMode: Image.PreserveAspectCrop
         }
+        AmbientBackground {
+            anchors.fill: parent
+            dark: Theme.isDark          // đổi tên theo property theme của bạn
+        }
         RoadLines {
             anchors.fill: parent
-            speed: vehicleController.speed   // hoặc số cố định để test
+            speed: vehicleController.speed * 10  // hoặc số cố định để test
         }
     }
 
@@ -77,7 +81,7 @@ Item {
             id: textkilometer
             width: 50
             height: 44
-            text: home.online ? vehicleController.speed : "--"
+            text: home.online ? vehicleController.speed * 10 : "--"
             font.bold: true
             font.pixelSize: 36
             anchors.horizontalCenter: parent.horizontalCenter
