@@ -20,9 +20,9 @@ Item {
     property real vanishX: 0.497
 
     // ---- Asset ----
-    property url cloudNight: "qrc:/assets/images/clouds_night.png"
-    property url cloudDay: "qrc:/assets/images/clouds_day.png"
-    property url glowSource: "qrc:/assets/images/glow.png"
+    property url cloudNight: "qrc:/assets/images/home_icon/clouds_night.png"
+    property url cloudDay: "qrc:/assets/images/home_icon/clouds_day.png"
+    property url glowSource: "qrc:/assets/images/home_icon/glow.png"
 
     readonly property bool active: running && visible
     readonly property url cloudSource: dark ? cloudNight : cloudDay

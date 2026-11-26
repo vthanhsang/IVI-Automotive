@@ -41,7 +41,7 @@ Item {
         }
         RoadLines {
             anchors.fill: parent
-            speed: vehicleController.speed * 10  // hoặc số cố định để test
+            speed: vehicleController.speed  // hoặc số cố định để test
         }
     }
 
@@ -81,7 +81,7 @@ Item {
             id: textkilometer
             width: 50
             height: 44
-            text: home.online ? vehicleController.speed * 10 : "--"
+            text: home.online ? vehicleController.speed : "--"
             font.bold: true
             font.pixelSize: 36
             anchors.horizontalCenter: parent.horizontalCenter

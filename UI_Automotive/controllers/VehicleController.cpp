@@ -27,8 +27,8 @@ void VehicleController::onFrame(quint32 id, const QByteArray &d)
         upd(m_potRaw, int(quint8(d[0])) | (int(quint8(d[1])) << 8));
         upd(m_potPct, qBound(0, int(quint8(d[2])), 100));
     } else if (id == ID_SPEED && d.size() >= 3) {
-        upd(m_speedRaw, int(quint8(d[0])) | (int(quint8(d[1])) << 8));
-        upd(m_speed,    qBound(0, int(quint8(d[2])), 180));
+        upd(m_speed,    qBound(0, int(quint8(d[0])), 180));
+        upd(m_speedRaw, int(quint8(d[1])) | (int(quint8(d[2])) << 8));
     } else if (id == ID_CLIMATE && d.size() >= 3) {
         // Khi status != 0, ECU giữ giá trị tốt gần nhất -> vẫn cập nhật bình thường
         upd(m_temp, int(quint8(d[0])));
