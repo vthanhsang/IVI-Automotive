@@ -8,6 +8,8 @@
 #include <QTimer>
 #include <QUrl>
 #include <memory>
+#include <QVariantList>
+#include <QVariantMap>
 
 class AIWebSocketClient;
 class QAudioSource;
@@ -74,6 +76,7 @@ signals:
     void errorMessageChanged();
     void levelChanged();
     void serverUrlChanged();
+    void musicCommand(const QVariantMap &cmd);
 
 private slots:
     void onClientConnectedChanged(bool connected);
@@ -86,6 +89,8 @@ private slots:
     void onThinkingTimeout();
     void pumpPlayback();
     void onTailFinished();
+    void onMusicCommand(const QVariantMap &cmd);
+    void flushMusicCommands();
 
 private:
     void setState(State s);
@@ -103,6 +108,8 @@ private:
     bool m_manual = false;   // đang ghi thủ công (push-to-talk)
 
     AIWebSocketClient *m_client = nullptr;
+
+    QVariantList m_pendingMusic;
 
     // State
     State   m_state = Disconnected;
@@ -125,7 +132,8 @@ private:
     int   m_utterFrames  = 0;
 
     QByteArray applyGain(QByteArray frame) const;
-    qreal m_inputGain = 2.0;//chinh gain
+    qreal m_inputGain = 4.0;//chinh gain
+    int   m_dbgFrames = 0;
 
     // Playback
     std::unique_ptr<QAudioSink> m_sink;

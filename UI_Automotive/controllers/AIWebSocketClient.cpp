@@ -112,6 +112,10 @@ void AIWebSocketClient::onTextMessage(const QString &message)
         emit ttsText(obj.value(QStringLiteral("data")).toString());
     } else if (type == QLatin1String("mode_change")) {
         emit modeChanged(obj.value(QStringLiteral("mode")).toString());
+    } else if (type == QLatin1String("music_cmd")) {
+        QVariantMap cmd = obj.toVariantMap();
+        cmd.remove(QStringLiteral("type"));
+        emit musicCommand(cmd);
     } else {
         qWarning() << "[AI-WS] Unknown message type:" << type;
     }

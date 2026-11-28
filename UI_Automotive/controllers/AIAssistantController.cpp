@@ -45,6 +45,8 @@ AIAssistantController::AIAssistantController(QObject *parent)
             this, &AIAssistantController::onServerMode);
     connect(m_client, &AIWebSocketClient::errorOccurred,
             this, &AIAssistantController::onClientError);
+    connect(m_client, &AIWebSocketClient::musicCommand,
+            this, &AIAssistantController::onMusicCommand);
 
     m_pumpTimer.setInterval(15);
     connect(&m_pumpTimer, &QTimer::timeout, this, &AIAssistantController::pumpPlayback);
@@ -203,7 +205,9 @@ void AIAssistantController::onClientConnectedChanged(bool connected)
         m_thinkingTimer.stop();
         m_tailTimer.stop();
         m_mode = QStringLiteral("normal");
+        m_pendingMusic.clear();
         emit modeChanged();
+
     }
     updateIdleState();
 }
@@ -318,8 +322,13 @@ void AIAssistantController::processFrame(const QByteArray &frame)
             endUtterance();
         return;
     }
-    const qreal threshold = std::max(m_vadThreshold, m_noiseFloor * 3.0);
+    const qreal threshold = std::max(m_vadThreshold, m_noiseFloor * 2.5);
     const bool voice = rms > threshold;
+
+    // Log mỗi giây để thấy mic đang ở mức nào
+    if (m_state == Listening && (++m_dbgFrames % 50) == 0)
+        qInfo().nospace() << "[AI] rms=" << rms << " thr=" << threshold
+                          << " floor=" << m_noiseFloor;
 
     if (m_state == Listening) {
         m_preroll.append(frame);
@@ -331,7 +340,8 @@ void AIAssistantController::processFrame(const QByteArray &frame)
                 beginUtterance();
         } else {
             m_voiceRun = 0;
-            m_noiseFloor = 0.98 * m_noiseFloor + 0.02 * rms;   // học nhiễu nền
+            // Chỉ học nhiễu từ frame chắc chắn là nền, học chậm, có trần
+            m_noiseFloor = std::min<qreal>(0.01, 0.995 * m_noiseFloor + 0.005 * rms);
         }
         return;
     }
@@ -497,8 +507,9 @@ void AIAssistantController::abortPlayback()
 
 void AIAssistantController::onTailFinished()
 {
-    resetVad();            // bỏ hết dữ liệu mic tích luỹ lúc đang phát
-    updateIdleState();     // → Listening (hoặc Idle/Disconnected)
+    resetVad();
+    updateIdleState();
+    flushMusicCommands();      // AI nói xong rồi mới bật/chuyển nhạc
 }
 QByteArray AIAssistantController::applyGain(QByteArray frame) const
 {
@@ -511,4 +522,21 @@ QByteArray AIAssistantController::applyGain(QByteArray frame) const
         s[i] = int16_t(std::clamp(v, -32768.0f, 32767.0f));   // chống méo do tràn
     }
     return frame;
+}
+void AIAssistantController::onMusicCommand(const QVariantMap &cmd)
+{
+    const QString a = cmd.value(QStringLiteral("action")).toString();
+    // Dừng nhạc / chỉnh âm lượng: chạy ngay. Còn lại đợi AI nói xong.
+    if (a == QLatin1String("pause") || a == QLatin1String("volume")) {
+        emit musicCommand(cmd);
+        return;
+    }
+    m_pendingMusic.append(cmd);
+}
+
+void AIAssistantController::flushMusicCommands()
+{
+    const QVariantList list = std::exchange(m_pendingMusic, {});
+    for (const QVariant &v : list)
+        emit musicCommand(v.toMap());
 }

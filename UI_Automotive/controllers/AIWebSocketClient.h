@@ -4,6 +4,7 @@
 #include <QTimer>
 #include <QUrl>
 #include <QWebSocket>
+#include <QVariantMap>
 
 // Lớp bọc QWebSocket: auto-reconnect, parse protocol của server /ws/audio.
 class AIWebSocketClient : public QObject
@@ -30,6 +31,7 @@ signals:
     void audioReceived(const QByteArray &pcm);    // chunk PCM từ TTS
     void replyFinished();                         // binary rỗng từ server
     void errorOccurred(const QString &message);
+    void musicCommand(const QVariantMap &cmd);
 
 private slots:
     void onConnected();
