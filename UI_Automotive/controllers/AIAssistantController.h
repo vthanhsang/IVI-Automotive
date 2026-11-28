@@ -28,6 +28,7 @@ class AIAssistantController : public QObject
     Q_PROPERTY(QString errorMessage READ errorMessage NOTIFY errorMessageChanged)
     Q_PROPERTY(qreal   level      READ level      NOTIFY levelChanged)   // 0..1 mic level
     Q_PROPERTY(QUrl    serverUrl  READ serverUrl  WRITE setServerUrl NOTIFY serverUrlChanged)
+    // Q_INVOKABLE void setMusicPlaying(bool playing);
 
 public:
     enum State {
@@ -66,6 +67,7 @@ public slots:
     void toggleListening();
     void pressToTalk();      // nhấn giữ: bắt đầu ghi, bỏ qua VAD
     void releaseToTalk();    // nhả: kết thúc và gửi
+    void setMusicPlaying(bool playing);
 
 signals:
     void stateChanged();
@@ -106,6 +108,9 @@ private:
     void finishPlayback();
     void abortPlayback();
     bool m_manual = false;   // đang ghi thủ công (push-to-talk)
+    bool  m_musicPlaying = false;
+    qreal m_musicFloor   = 0.0;     // mức nhạc lọt vào mic (trung bình trượt)
+    int   m_musicWarmup  = 0;       // số frame đầu chỉ học mức nhạc, chưa cho kích hoạt
 
     AIWebSocketClient *m_client = nullptr;
 
@@ -117,7 +122,10 @@ private:
     QString m_lastReply;
     QString m_error;
     qreal   m_level = 0.0;
-    bool    m_wantListening = false;
+    //On off
+    bool    m_wantListening = true;
+
+    bool m_autoListenWhileMusic = false;
 
     // Mic + VAD
     QAudioFormat m_format;

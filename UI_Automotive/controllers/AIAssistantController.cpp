@@ -21,6 +21,9 @@ constexpr int kMaxUtterFrames  = 750;  // 15 s: ép kết thúc
 constexpr int kThinkingTimeoutMs = 45000;
 constexpr int kMicTailMs       = 300;  // chờ tiếng vang tắt trước khi mở lại mic
 constexpr qint64 kBytesPerMs   = kSampleRate * 2 / 1000;           // 32
+constexpr qreal kMusicVoiceRatio  = 2.2;   // giọng phải to gấp 2.2 lần mức nhạc trung bình
+constexpr int   kMusicStartFrames = 5;     // 100 ms liên tục mới coi là bắt đầu nói
+constexpr int   kMusicWarmupFrames = 75;   // 1.5 s đầu khi nhạc bắt đầu: chỉ học
 }
 
 AIAssistantController::AIAssistantController(QObject *parent)
@@ -322,30 +325,48 @@ void AIAssistantController::processFrame(const QByteArray &frame)
             endUtterance();
         return;
     }
-    const qreal threshold = std::max(m_vadThreshold, m_noiseFloor * 2.5);
+
+    qreal threshold = std::max(m_vadThreshold, m_noiseFloor * 2.5);
+    if (m_musicPlaying) {
+        // Chỉ học mức nhạc ở trạng thái Listening (khi Recording thì đóng băng)
+        if (m_state == Listening)
+            m_musicFloor = (m_musicFloor == 0.0) ? rms : 0.98 * m_musicFloor + 0.02 * rms;
+        threshold = std::max(threshold, m_musicFloor * kMusicVoiceRatio);
+    }
     const bool voice = rms > threshold;
 
     // Log mỗi giây để thấy mic đang ở mức nào
     if (m_state == Listening && (++m_dbgFrames % 50) == 0)
         qInfo().nospace() << "[AI] rms=" << rms << " thr=" << threshold
-                          << " floor=" << m_noiseFloor;
+                          << " floor=" << m_noiseFloor << " music=" << m_musicFloor;
 
     if (m_state == Listening) {
         m_preroll.append(frame);
         if (m_preroll.size() > kPrerollFrames)
             m_preroll.removeFirst();
 
+        if (m_musicWarmup > 0) {          // nhạc vừa bắt đầu: chưa tin được ngưỡng
+            --m_musicWarmup;
+            m_voiceRun = 0;
+            return;
+        }
+
+        // Đang có nhạc: không tự bắt đầu thu, chỉ nhận nhấn-giữ-để-nói
+        if (m_musicPlaying && !m_autoListenWhileMusic) {
+            m_voiceRun = 0;
+            return;
+        }
+
+        const int need = m_musicPlaying ? kMusicStartFrames : kStartFrames;
         if (voice) {
-            if (++m_voiceRun >= kStartFrames)
+            if (++m_voiceRun >= need)
                 beginUtterance();
         } else {
             m_voiceRun = 0;
-            // Chỉ học nhiễu từ frame chắc chắn là nền, học chậm, có trần
             m_noiseFloor = std::min<qreal>(0.01, 0.995 * m_noiseFloor + 0.005 * rms);
         }
         return;
     }
-
 
     // Recording
     m_client->sendAudio(frame);
@@ -526,8 +547,9 @@ QByteArray AIAssistantController::applyGain(QByteArray frame) const
 void AIAssistantController::onMusicCommand(const QVariantMap &cmd)
 {
     const QString a = cmd.value(QStringLiteral("action")).toString();
-    // Dừng nhạc / chỉnh âm lượng: chạy ngay. Còn lại đợi AI nói xong.
-    if (a == QLatin1String("pause") || a == QLatin1String("volume")) {
+    const bool now = cmd.value(QStringLiteral("now")).toBool();
+    // Server không đọc TTS (now) hoặc dừng nhạc/âm lượng: chạy ngay. Còn lại đợi AI nói xong.
+    if (now || a == QLatin1String("pause") || a == QLatin1String("volume")) {
         emit musicCommand(cmd);
         return;
     }
@@ -539,4 +561,15 @@ void AIAssistantController::flushMusicCommands()
     const QVariantList list = std::exchange(m_pendingMusic, {});
     for (const QVariant &v : list)
         emit musicCommand(v.toMap());
+}
+
+void AIAssistantController::setMusicPlaying(bool playing)
+{
+    if (m_musicPlaying == playing)
+        return;
+    m_musicPlaying = playing;
+    m_musicFloor   = 0.0;
+    m_musicWarmup  = playing ? kMusicWarmupFrames : 0;
+    m_voiceRun     = 0;
+    qInfo() << "[AI] music playing =" << playing;
 }
