@@ -1,0 +1,2 @@
+../Autosar/Services/Os.c:16:6:Os_Init	16	static
+../Autosar/Services/Os.c:28:6:Os_Schedule	16	static

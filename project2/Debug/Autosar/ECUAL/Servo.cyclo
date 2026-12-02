@@ -1,0 +1,5 @@
+../Autosar/ECUAL/Servo.c:27:13:Servo_WriteAngle	1
+../Autosar/ECUAL/Servo.c:43:6:Servo_Init	1
+../Autosar/ECUAL/Servo.c:51:6:Servo_SetTarget	2
+../Autosar/ECUAL/Servo.c:60:7:Servo_GetAngle	1
+../Autosar/ECUAL/Servo.c:66:6:Servo_MainFunction	5

@@ -1,0 +1,2 @@
+../Autosar/MCAL/Pwm.c:23:16:Pwm_Init	48	static
+../Autosar/MCAL/Pwm.c:71:6:Pwm_SetDutyCycle	24	static

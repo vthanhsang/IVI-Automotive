@@ -1,0 +1,2 @@
+../Autosar/MCAL/Dio.c:12:15:Dio_ReadChannel	24	static
+../Autosar/MCAL/Dio.c:29:6:Dio_WriteChannel	16	static

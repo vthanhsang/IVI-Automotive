@@ -1,0 +1,4 @@
+../Autosar/ECUAL/CanIf.c:11:6:CanIf_Init	1
+../Autosar/ECUAL/CanIf.c:21:16:CanIf_Transmit	5
+../Autosar/ECUAL/CanIf.c:55:6:CanIf_RxIndication	5
+../Autosar/ECUAL/CanIf.c:79:6:CanIf_GetControllerStatus	2
