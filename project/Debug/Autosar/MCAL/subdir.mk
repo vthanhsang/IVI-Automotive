@@ -9,21 +9,24 @@ C_SRCS += \
 ../Autosar/MCAL/Can.c \
 ../Autosar/MCAL/Dio.c \
 ../Autosar/MCAL/Mcu.c \
-../Autosar/MCAL/Port.c 
+../Autosar/MCAL/Port.c \
+../Autosar/MCAL/Pwm.c 
 
 OBJS += \
 ./Autosar/MCAL/Adc.o \
 ./Autosar/MCAL/Can.o \
 ./Autosar/MCAL/Dio.o \
 ./Autosar/MCAL/Mcu.o \
-./Autosar/MCAL/Port.o 
+./Autosar/MCAL/Port.o \
+./Autosar/MCAL/Pwm.o 
 
 C_DEPS += \
 ./Autosar/MCAL/Adc.d \
 ./Autosar/MCAL/Can.d \
 ./Autosar/MCAL/Dio.d \
 ./Autosar/MCAL/Mcu.d \
-./Autosar/MCAL/Port.d 
+./Autosar/MCAL/Port.d \
+./Autosar/MCAL/Pwm.d 
 
 
 # Each subdirectory must supply rules for building sources it contributes
@@ -33,7 +36,7 @@ Autosar/MCAL/%.o Autosar/MCAL/%.su Autosar/MCAL/%.cyclo: ../Autosar/MCAL/%.c Aut
 clean: clean-Autosar-2f-MCAL
 
 clean-Autosar-2f-MCAL:
-	-$(RM) ./Autosar/MCAL/Adc.cyclo ./Autosar/MCAL/Adc.d ./Autosar/MCAL/Adc.o ./Autosar/MCAL/Adc.su ./Autosar/MCAL/Can.cyclo ./Autosar/MCAL/Can.d ./Autosar/MCAL/Can.o ./Autosar/MCAL/Can.su ./Autosar/MCAL/Dio.cyclo ./Autosar/MCAL/Dio.d ./Autosar/MCAL/Dio.o ./Autosar/MCAL/Dio.su ./Autosar/MCAL/Mcu.cyclo ./Autosar/MCAL/Mcu.d ./Autosar/MCAL/Mcu.o ./Autosar/MCAL/Mcu.su ./Autosar/MCAL/Port.cyclo ./Autosar/MCAL/Port.d ./Autosar/MCAL/Port.o ./Autosar/MCAL/Port.su
+	-$(RM) ./Autosar/MCAL/Adc.cyclo ./Autosar/MCAL/Adc.d ./Autosar/MCAL/Adc.o ./Autosar/MCAL/Adc.su ./Autosar/MCAL/Can.cyclo ./Autosar/MCAL/Can.d ./Autosar/MCAL/Can.o ./Autosar/MCAL/Can.su ./Autosar/MCAL/Dio.cyclo ./Autosar/MCAL/Dio.d ./Autosar/MCAL/Dio.o ./Autosar/MCAL/Dio.su ./Autosar/MCAL/Mcu.cyclo ./Autosar/MCAL/Mcu.d ./Autosar/MCAL/Mcu.o ./Autosar/MCAL/Mcu.su ./Autosar/MCAL/Port.cyclo ./Autosar/MCAL/Port.d ./Autosar/MCAL/Port.o ./Autosar/MCAL/Port.su ./Autosar/MCAL/Pwm.cyclo ./Autosar/MCAL/Pwm.d ./Autosar/MCAL/Pwm.o ./Autosar/MCAL/Pwm.su
 
 .PHONY: clean-Autosar-2f-MCAL
 

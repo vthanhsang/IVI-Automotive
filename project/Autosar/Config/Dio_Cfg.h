@@ -13,9 +13,11 @@
 #include "stm32f1xx_hal.h"
 
 /* Logical channel IDs = index into Dio_ChannelCfg[] */
-#define DIO_CH_DHT11        0u   /* DHT11 data line (PA6)   */
-#define DIO_CH_LED          1u   /* Onboard LED (PC13)      */
-#define DIO_NUM_CHANNELS    2u
+#define DIO_CH_DHT11        0u
+#define DIO_CH_LED          1u
+#define DIO_CH_MOTOR1_DIR   2u   /* PB0  = AIN2 */
+#define DIO_CH_MOTOR2_DIR   3u   /* PB10 = BIN2 */
+#define DIO_NUM_CHANNELS    4u
 
 typedef struct
 {

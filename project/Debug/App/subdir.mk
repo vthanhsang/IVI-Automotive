@@ -7,18 +7,21 @@
 C_SRCS += \
 ../App/Swc_CanComm.c \
 ../App/Swc_Climate.c \
+../App/Swc_Motor.c \
 ../App/Swc_Pot.c \
 ../App/Swc_Speed.c 
 
 OBJS += \
 ./App/Swc_CanComm.o \
 ./App/Swc_Climate.o \
+./App/Swc_Motor.o \
 ./App/Swc_Pot.o \
 ./App/Swc_Speed.o 
 
 C_DEPS += \
 ./App/Swc_CanComm.d \
 ./App/Swc_Climate.d \
+./App/Swc_Motor.d \
 ./App/Swc_Pot.d \
 ./App/Swc_Speed.d 
 
@@ -30,7 +33,7 @@ App/%.o App/%.su App/%.cyclo: ../App/%.c App/subdir.mk
 clean: clean-App
 
 clean-App:
-	-$(RM) ./App/Swc_CanComm.cyclo ./App/Swc_CanComm.d ./App/Swc_CanComm.o ./App/Swc_CanComm.su ./App/Swc_Climate.cyclo ./App/Swc_Climate.d ./App/Swc_Climate.o ./App/Swc_Climate.su ./App/Swc_Pot.cyclo ./App/Swc_Pot.d ./App/Swc_Pot.o ./App/Swc_Pot.su ./App/Swc_Speed.cyclo ./App/Swc_Speed.d ./App/Swc_Speed.o ./App/Swc_Speed.su
+	-$(RM) ./App/Swc_CanComm.cyclo ./App/Swc_CanComm.d ./App/Swc_CanComm.o ./App/Swc_CanComm.su ./App/Swc_Climate.cyclo ./App/Swc_Climate.d ./App/Swc_Climate.o ./App/Swc_Climate.su ./App/Swc_Motor.cyclo ./App/Swc_Motor.d ./App/Swc_Motor.o ./App/Swc_Motor.su ./App/Swc_Pot.cyclo ./App/Swc_Pot.d ./App/Swc_Pot.o ./App/Swc_Pot.su ./App/Swc_Speed.cyclo ./App/Swc_Speed.d ./App/Swc_Speed.o ./App/Swc_Speed.su
 
 .PHONY: clean-App
 

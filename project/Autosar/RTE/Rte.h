@@ -27,6 +27,13 @@ Std_ReturnType Rte_Call_DhtPort_Read(uint8 *temperature, uint8 *humidity);
 /* ---- Client/Server: speed potentiometer (value scaled 0..180) ---- */
 Std_ReturnType Rte_Call_SpeedPort_Read(uint16 *raw, uint8 *speed);
 
+/* ---- Client/Server: motor ---- */
+Std_ReturnType Rte_Call_MotorPort_Set(uint8 motorId, uint8 speed, uint8 dir);
+
+/* ---- Sender/Receiver: motor direction (from CAN command byte 1) ---- */
+void  Rte_Write_MotorCmd_Dir(uint8 dir);
+uint8 Rte_Read_MotorCmd_Dir(void);
+
 /* ---- Client/Server: LED ---- */
 void Rte_Call_LedPort_Set(uint8 on);
 

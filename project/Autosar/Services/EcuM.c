@@ -12,7 +12,8 @@
 #include "CanIf.h"
 #include "Os.h"
 #include "Rte.h"
-
+#include "Pwm.h"
+#include "Motor.h"
 /**
  * Call once from main() after HAL_Init() and SystemClock_Config().
  * Order matters: a layer must be initialised before the layers above it.
@@ -24,10 +25,12 @@ void EcuM_Init(void)
     Port_Init();         /* Pin modes (DHT11, LED, ADC pin)             */
     (void)Adc_Init();    /* ADC1 clock, calibration                     */
     (void)Can_Init();    /* CAN1 bit timing, filter, start              */
+    (void)Pwm_Init();
 
     /* ---- ECUAL: ECU-level abstractions ---- */
     Dht11_Init();        /* DHT11 line idle HIGH                        */
     CanIf_Init();        /* CAN interface state                         */
+    Motor_Init();
 
     /* ---- RTE and OS ---- */
     Rte_Start();         /* Clear signal buffers                        */

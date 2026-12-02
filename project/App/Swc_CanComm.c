@@ -41,12 +41,12 @@ void Swc_CanComm_Run100ms(void)
 
     /* ---- RX: a new command frame sets the LED ---- */
     if (Rte_Read_CanIn_Command(rxData, &rxLen) == E_OK)
-    {
-        if (rxLen >= 1u)
-        {
-            Rte_Call_LedPort_Set((rxData[0] != 0u) ? 1u : 0u);
-        }
-    }
+       {
+           if (rxLen >= 1u)
+           {
+               Rte_Call_LedPort_Set((rxData[0] != 0u) ? 1u : 0u);
+           }
+       }
 }
 
 /* Runnable 1000 ms: send the climate frame and refresh CAN diagnostics */

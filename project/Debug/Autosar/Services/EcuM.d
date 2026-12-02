@@ -27,11 +27,14 @@ Autosar/Services/EcuM.o: ../Autosar/Services/EcuM.c \
  ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_flash.h \
  ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_flash_ex.h \
  ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_pwr.h \
+ ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_tim.h \
+ ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_tim_ex.h \
  ../Autosar/MCAL/Adc.h ../Autosar/Config/Adc_Cfg.h ../Autosar/MCAL/Can.h \
  ../Autosar/ECUAL/Dht11.h ../Autosar/ECUAL/CanIf.h \
  ../Autosar/Common/ComStack_Types.h ../Autosar/Common/Std_Types.h \
  ../Autosar/Config/CanIf_Cfg.h ../Autosar/Services/Os.h \
- ../Autosar/Config/Os_Cfg.h ../Autosar/RTE/Rte.h
+ ../Autosar/Config/Os_Cfg.h ../Autosar/RTE/Rte.h ../Autosar/MCAL/Pwm.h \
+ ../Autosar/Config/Pwm_Cfg.h ../Autosar/ECUAL/Motor.h
 ../Autosar/Services/EcuM.h:
 ../Autosar/MCAL/Mcu.h:
 ../Autosar/Common/Std_Types.h:
@@ -62,6 +65,8 @@ Autosar/Services/EcuM.o: ../Autosar/Services/EcuM.c \
 ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_flash.h:
 ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_flash_ex.h:
 ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_pwr.h:
+../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_tim.h:
+../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_tim_ex.h:
 ../Autosar/MCAL/Adc.h:
 ../Autosar/Config/Adc_Cfg.h:
 ../Autosar/MCAL/Can.h:
@@ -73,3 +78,6 @@ Autosar/Services/EcuM.o: ../Autosar/Services/EcuM.c \
 ../Autosar/Services/Os.h:
 ../Autosar/Config/Os_Cfg.h:
 ../Autosar/RTE/Rte.h:
+../Autosar/MCAL/Pwm.h:
+../Autosar/Config/Pwm_Cfg.h:
+../Autosar/ECUAL/Motor.h:

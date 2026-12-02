@@ -13,8 +13,10 @@
 #include "Dht11.h"
 #include "Led.h"
 #include "CanIf.h"
+#include "Motor.h"
 #include "Swc_Pot.h"
 #include "Swc_Speed.h"
+#include "Swc_Motor.h"
 #include "Swc_Climate.h"
 #include "Swc_CanComm.h"
 
@@ -65,13 +67,14 @@ void Rte_Start(void)
 
 /* ------------------------------------------------------------------
  * Task bodies: the order of the runnables inside a task is the order
- * of execution (sensor first, then the runnable that sends its value).
+ * of execution (sensor first, then the runnable that uses its value).
  * ------------------------------------------------------------------ */
 void Rte_Task_100ms(void)
 {
     Swc_Pot_Run100ms();         /* 1. Read the potentiometer              */
     Swc_Speed_Run100ms();       /* 2. Read the speed potentiometer        */
-    Swc_CanComm_Run100ms();     /* 3. Send them on CAN, handle RX command */
+    Swc_Motor_Run100ms();       /* 3. Speed -> motor PWM                  */
+    Swc_CanComm_Run100ms();     /* 4. Send on CAN, handle RX command      */
 }
 
 void Rte_Task_1000ms(void)
@@ -91,6 +94,11 @@ Std_ReturnType Rte_Call_PotPort_Read(uint16 *raw, uint8 *percent)
 Std_ReturnType Rte_Call_SpeedPort_Read(uint16 *raw, uint8 *speed)
 {
     return Speed_Read(raw, speed);
+}
+
+Std_ReturnType Rte_Call_MotorPort_Set(uint8 motorId, uint8 speed, uint8 dir)
+{
+    return Motor_Set(motorId, speed, dir);
 }
 
 Std_ReturnType Rte_Call_DhtPort_Read(uint8 *temperature, uint8 *humidity)

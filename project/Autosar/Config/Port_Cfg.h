@@ -9,7 +9,7 @@
 #include "Std_Types.h"
 #include "stm32f1xx_hal.h"
 
-#define PORT_NUM_PINS   4u   /* Number of entries in Port_PinCfg[] */
+#define PORT_NUM_PINS   8u
 
 /* One entry = full configuration of one pin */
 typedef struct

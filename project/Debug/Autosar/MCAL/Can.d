@@ -25,6 +25,8 @@ Autosar/MCAL/Can.o: ../Autosar/MCAL/Can.c ../Autosar/MCAL/Can.h \
  ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_flash.h \
  ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_flash_ex.h \
  ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_pwr.h \
+ ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_tim.h \
+ ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_tim_ex.h \
  ../Autosar/ECUAL/CanIf.h ../Autosar/Common/ComStack_Types.h \
  ../Autosar/Common/Std_Types.h ../Autosar/Config/CanIf_Cfg.h
 ../Autosar/MCAL/Can.h:
@@ -55,6 +57,8 @@ Autosar/MCAL/Can.o: ../Autosar/MCAL/Can.c ../Autosar/MCAL/Can.h \
 ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_flash.h:
 ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_flash_ex.h:
 ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_pwr.h:
+../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_tim.h:
+../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_tim_ex.h:
 ../Autosar/ECUAL/CanIf.h:
 ../Autosar/Common/ComStack_Types.h:
 ../Autosar/Common/Std_Types.h:

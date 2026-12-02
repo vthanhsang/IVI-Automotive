@@ -10,7 +10,8 @@ C_SRCS += \
 ../Autosar/Config/Can_Cfg.c \
 ../Autosar/Config/Dio_Cfg.c \
 ../Autosar/Config/Os_Cfg.c \
-../Autosar/Config/Port_Cfg.c 
+../Autosar/Config/Port_Cfg.c \
+../Autosar/Config/Pwm_Cfg.c 
 
 OBJS += \
 ./Autosar/Config/Adc_Cfg.o \
@@ -18,7 +19,8 @@ OBJS += \
 ./Autosar/Config/Can_Cfg.o \
 ./Autosar/Config/Dio_Cfg.o \
 ./Autosar/Config/Os_Cfg.o \
-./Autosar/Config/Port_Cfg.o 
+./Autosar/Config/Port_Cfg.o \
+./Autosar/Config/Pwm_Cfg.o 
 
 C_DEPS += \
 ./Autosar/Config/Adc_Cfg.d \
@@ -26,7 +28,8 @@ C_DEPS += \
 ./Autosar/Config/Can_Cfg.d \
 ./Autosar/Config/Dio_Cfg.d \
 ./Autosar/Config/Os_Cfg.d \
-./Autosar/Config/Port_Cfg.d 
+./Autosar/Config/Port_Cfg.d \
+./Autosar/Config/Pwm_Cfg.d 
 
 
 # Each subdirectory must supply rules for building sources it contributes
@@ -36,7 +39,7 @@ Autosar/Config/%.o Autosar/Config/%.su Autosar/Config/%.cyclo: ../Autosar/Config
 clean: clean-Autosar-2f-Config
 
 clean-Autosar-2f-Config:
-	-$(RM) ./Autosar/Config/Adc_Cfg.cyclo ./Autosar/Config/Adc_Cfg.d ./Autosar/Config/Adc_Cfg.o ./Autosar/Config/Adc_Cfg.su ./Autosar/Config/CanIf_Cfg.cyclo ./Autosar/Config/CanIf_Cfg.d ./Autosar/Config/CanIf_Cfg.o ./Autosar/Config/CanIf_Cfg.su ./Autosar/Config/Can_Cfg.cyclo ./Autosar/Config/Can_Cfg.d ./Autosar/Config/Can_Cfg.o ./Autosar/Config/Can_Cfg.su ./Autosar/Config/Dio_Cfg.cyclo ./Autosar/Config/Dio_Cfg.d ./Autosar/Config/Dio_Cfg.o ./Autosar/Config/Dio_Cfg.su ./Autosar/Config/Os_Cfg.cyclo ./Autosar/Config/Os_Cfg.d ./Autosar/Config/Os_Cfg.o ./Autosar/Config/Os_Cfg.su ./Autosar/Config/Port_Cfg.cyclo ./Autosar/Config/Port_Cfg.d ./Autosar/Config/Port_Cfg.o ./Autosar/Config/Port_Cfg.su
+	-$(RM) ./Autosar/Config/Adc_Cfg.cyclo ./Autosar/Config/Adc_Cfg.d ./Autosar/Config/Adc_Cfg.o ./Autosar/Config/Adc_Cfg.su ./Autosar/Config/CanIf_Cfg.cyclo ./Autosar/Config/CanIf_Cfg.d ./Autosar/Config/CanIf_Cfg.o ./Autosar/Config/CanIf_Cfg.su ./Autosar/Config/Can_Cfg.cyclo ./Autosar/Config/Can_Cfg.d ./Autosar/Config/Can_Cfg.o ./Autosar/Config/Can_Cfg.su ./Autosar/Config/Dio_Cfg.cyclo ./Autosar/Config/Dio_Cfg.d ./Autosar/Config/Dio_Cfg.o ./Autosar/Config/Dio_Cfg.su ./Autosar/Config/Os_Cfg.cyclo ./Autosar/Config/Os_Cfg.d ./Autosar/Config/Os_Cfg.o ./Autosar/Config/Os_Cfg.su ./Autosar/Config/Port_Cfg.cyclo ./Autosar/Config/Port_Cfg.d ./Autosar/Config/Port_Cfg.o ./Autosar/Config/Port_Cfg.su ./Autosar/Config/Pwm_Cfg.cyclo ./Autosar/Config/Pwm_Cfg.d ./Autosar/Config/Pwm_Cfg.o ./Autosar/Config/Pwm_Cfg.su
 
 .PHONY: clean-Autosar-2f-Config
 
