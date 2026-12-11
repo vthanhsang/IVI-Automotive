@@ -8,6 +8,7 @@ import theme 1.0
 Window {
     id: mainRoot
     visible: true
+    visibility: Window.FullScreen
     MusicVoiceBridge {
         id: musicVoice
         assistant: aiAssistant      // context property bạn đã setContextProperty trong main.cpp
@@ -36,7 +37,6 @@ Window {
             }
         }
     }
-
     width: Screen.width
     height: Screen.height
 
