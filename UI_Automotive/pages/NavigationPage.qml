@@ -9,6 +9,12 @@ Item {
     id: navPage
     anchors.fill: parent
 
+    property var  voiceQueries: []
+    property int  voiceIdx: 0
+    property bool voiceSearching: false
+    property bool voiceNearest: false
+
+
     // ── Properties ────────────────────────────────────────
     property var currentPos: QtPositioning.coordinate(16.02792, 108.2382) // Đà Nẵng
     property var destPos: QtPositioning.coordinate(0, 0)
@@ -76,10 +82,15 @@ Item {
         limit: 5
 
         onResultsReady: function(results) {
+            if (navPage.voiceSearching) {
+                navPage.voiceResults(results)
+                return
+            }
+
             geocodeListModel.clear()
 
             for (var i = 0; i < results.length; i++)
-                geocodeListModel.append(results[i])   // {mainText, subText, lat, lon}
+                geocodeListModel.append(results[i])
 
             if (results.length > 0) {
                 searchList.visible = true
@@ -90,6 +101,11 @@ Item {
         }
 
         onSearchFailed: function(message) {
+            if (navPage.voiceSearching) {
+                navPage.voiceSearching = false
+                photon.limit = 5
+                navPage.reportVoice({ found: false })
+            }
             statusText.text = message
             statusText.visible = true
         }
@@ -1070,6 +1086,39 @@ Item {
 
         updateProgress(mockT * routeTotalDist)
     }
+    Connections {
+        target: typeof navigationState !== "undefined" ? navigationState : null
+
+        function onDestinationRequested() { navPage.consumeVoiceRequest() }
+
+        function onVoiceConfirmed() {
+            if (navPage.isNavigating)
+                return
+
+            if (navPage.hasRoute) {                 // đã chọn + route xong → chạy
+                navPage.startNavigation()
+                navPage.reportVoice({ started: true })
+            } else if (navPage.hasDest) {           // đã chọn, route đang tính → xong là tự chạy
+                navPage.autoStart = true
+                navPage.reportVoice({ started: true })
+            } else {                                // chưa chọn gì
+                navPage.reportVoice({ needpick: true })
+            }
+        }
+
+        function onVoiceCancelled() {
+            if (navPage.isNavigating || navPage.hasRoute || navPage.hasDest)
+                navPage.stopNavigation()
+            else
+                searchList.visible = false
+        }
+    }
+
+    // Page vừa được tạo SAU khi lệnh giọng nói đã tới (Main.qml vừa chuyển trang)
+    Component.onCompleted: {
+        if (typeof navigationState !== "undefined")
+            consumeVoiceRequest()
+    }
 
     // ── ZOOM BUTTONS ──────────────────────────────────────
     Column {
@@ -1190,6 +1239,8 @@ Item {
 
         if (q.length === 0)
             return
+        voiceSearching = false
+        photon.limit = 5
 
         statusText.visible = false
         searchList.visible = false
@@ -1293,7 +1344,77 @@ Item {
         selectDestination(c, "Selected location")
         navPage.autoStart = true   // đặt SAU selectDestination (nó reset flag qua stopNavigation)
     }
+    // ── VOICE NAVIGATION ──────────────────────────────────
+    function reportVoice(info) {
+        if (typeof navigationState !== "undefined")
+            navigationState.reportVoice(info)
+    }
 
+    function consumeVoiceRequest() {
+        var req = navigationState.takePendingRequest()
+
+        if (!req.queries || req.queries.length === 0)
+            return
+
+        voiceQueries = req.queries
+        voiceIdx = 0
+        voiceNearest = req.nearest === true
+        voiceSearching = true
+
+        photon.limit = voiceNearest ? 10 : 5
+        statusText.visible = false
+        searchList.visible = false
+        searchInput.text = req.name || req.queries[0]
+
+        voiceSearchCurrent()
+    }
+
+    function voiceSearchCurrent() {
+        photon.search(voiceQueries[voiceIdx],
+                      navPage.currentPos.latitude,
+                      navPage.currentPos.longitude)
+    }
+
+    // Có kết quả → đổ vào dropdown cho người dùng tự chạm chọn; rỗng → thử query kế
+    function voiceResults(results) {
+        if (results.length === 0) {
+            voiceIdx++
+            if (voiceIdx < voiceQueries.length) {
+                voiceSearchCurrent()
+                return
+            }
+
+            voiceSearching = false
+            photon.limit = 5
+            statusText.text = "Không tìm thấy vị trí"
+            statusText.visible = true
+            statusHideTimer.restart()
+            reportVoice({ found: false })
+            return
+        }
+
+        voiceSearching = false
+        photon.limit = 5
+
+        var list = []
+        for (var i = 0; i < results.length; i++)
+            list.push(results[i])
+
+        if (voiceNearest) {                      // "gần nhất": sắp theo khoảng cách tới xe
+            var cp = navPage.currentPos
+            list.sort(function(a, b) {
+                return geoDist(cp.latitude, cp.longitude, a.lat, a.lon)
+                     - geoDist(cp.latitude, cp.longitude, b.lat, b.lon)
+            })
+        }
+
+        geocodeListModel.clear()
+        for (var j = 0; j < Math.min(list.length, 5); j++)
+            geocodeListModel.append(list[j])
+
+        searchList.visible = true
+        reportVoice({ found: true, count: geocodeListModel.count })
+    }
     // Đến nơi: dừng, xoá đường đi + marker đích + thông tin maneuver
     function arriveAtDestination() {
         // Xoá text tìm kiếm (onTextChanged sẽ ẩn statusText) rồi mới hiện thông báo

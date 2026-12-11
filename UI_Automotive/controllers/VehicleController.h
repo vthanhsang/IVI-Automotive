@@ -17,6 +17,13 @@ class VehicleController : public QObject
     Q_PROPERTY(int  potRaw       READ potRaw       NOTIFY changed)
     Q_PROPERTY(bool ledOn        READ ledOn        NOTIFY changed)
     Q_PROPERTY(bool online       READ online       NOTIFY onlineChanged)
+
+    // ── Body ECU (ECU 2): CMD 0x210 / STATUS 0x211
+    Q_PROPERTY(bool ledOn        READ ledOn        NOTIFY changed)
+    Q_PROPERTY(bool doorOpen     READ doorOpen     NOTIFY changed)
+    Q_PROPERTY(int  doorAngle    READ doorAngle    NOTIFY changed)         // servo 0..180
+    Q_PROPERTY(bool bodyOnline   READ bodyOnline   NOTIFY bodyOnlineChanged)
+
 public:
     explicit VehicleController(CanManager *can, QObject *parent = nullptr);
 
@@ -30,11 +37,18 @@ public:
     bool ledOn() const       { return m_led; }
     bool online() const       { return m_online; }
 
-    Q_INVOKABLE void setLed(bool on);
+    bool doorOpen() const     { return m_doorOpen; }
+    int  doorAngle() const    { return m_doorAngle; }
+    bool bodyOnline() const   { return m_bodyOnline; }
+
+
+    Q_INVOKABLE bool setLed(bool on);
+    Q_INVOKABLE bool setDoor(bool open);
 
 signals:
     void changed();
     void onlineChanged();
+    void bodyOnlineChanged();
 
 private slots:
     void onFrame(quint32 id, const QByteArray &d);
@@ -42,14 +56,24 @@ private slots:
 
 private:
     void setOnline(bool v);
+    void setBodyOnline(bool v);
+    bool sendBodyCmd(quint8 door, quint8 light);
 
     CanManager *m_can;
     int  m_speed = 0, m_speedRaw = 0;
     int  m_temp = 0, m_hum = 0, m_potRaw = 0, m_potPct = 0;
     int  m_dhtFailStreak = 0;
     bool m_climateValid = false;
-    bool m_led = false;          // trạng thái đã gửi lệnh (ECU chưa phản hồi lại)
     bool m_online = false;
-    QElapsedTimer m_lastRx;
+    QElapsedTimer m_lastRx;   
+
+    // Body ECU
+    bool m_led = false;
+    bool m_doorOpen = false;
+    int  m_doorAngle = 0;
+    bool m_bodyOnline = false;
+    QElapsedTimer m_lastBodyRx;
+    QElapsedTimer m_lastLightCmd;   // chống nhấp nháy: bỏ qua status cũ ngay sau khi gửi lệnh
+    QElapsedTimer m_lastDoorCmd;
     QTimer m_watchdog;
 };

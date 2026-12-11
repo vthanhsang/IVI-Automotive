@@ -10,12 +10,12 @@
 #include <memory>
 #include <QVariantList>
 #include <QVariantMap>
-
+#include <QJsonObject>
 class AIWebSocketClient;
 class QAudioSource;
 class QAudioSink;
 class QIODevice;
-
+class NavigationState;
 class AIAssistantController : public QObject
 {
     Q_OBJECT
@@ -54,6 +54,7 @@ public:
     qreal   level() const { return m_level; }
     QUrl    serverUrl() const;
     void    setServerUrl(const QUrl &url);
+    void setNavigationState(NavigationState *nav);
 
     // Tinh chỉnh VAD (RMS chuẩn hoá 0..1)
     Q_INVOKABLE void setVadThreshold(qreal rms) { m_vadThreshold = rms; }
@@ -93,6 +94,7 @@ private slots:
     void onTailFinished();
     void onMusicCommand(const QVariantMap &cmd);
     void flushMusicCommands();
+    void onControlMessage(const QJsonObject &o);
 
 private:
     void setState(State s);
@@ -113,7 +115,7 @@ private:
     int   m_musicWarmup  = 0;       // số frame đầu chỉ học mức nhạc, chưa cho kích hoạt
 
     AIWebSocketClient *m_client = nullptr;
-
+    NavigationState *m_nav = nullptr;
     QVariantList m_pendingMusic;
 
     // State
@@ -140,7 +142,7 @@ private:
     int   m_utterFrames  = 0;
 
     QByteArray applyGain(QByteArray frame) const;
-    qreal m_inputGain = 4.0;//chinh gain
+    qreal m_inputGain = 5.0;//chinh gain
     int   m_dbgFrames = 0;
 
     // Playback

@@ -1,4 +1,5 @@
 #include "AIWebSocketClient.h"
+#include "VehicleController.h"
 
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -28,6 +29,71 @@ void AIWebSocketClient::setAutoReconnect(bool enable, int intervalMs)
     m_reconnectMs   = intervalMs;
     if (!enable)
         m_reconnectTimer.stop();
+}
+
+// ── Vehicle (điều khiển đèn qua CAN) ──────────────────────────────
+void AIWebSocketClient::setVehicle(VehicleController *v)
+{
+    if (m_vehicle == v)
+        return;
+    if (m_vehicle)
+        m_vehicle->disconnect(this);
+
+    m_vehicle = v;
+    if (!m_vehicle)
+        return;
+
+    m_lastLed    = m_vehicle->ledOn();
+    m_lastOnline = m_vehicle->online();
+
+    // online đổi → báo server
+    connect(m_vehicle, &VehicleController::onlineChanged,
+            this, &AIWebSocketClient::sendVehicleState);
+
+    // changed bắn rất thường xuyên (speed, nhiệt độ...) → chỉ báo khi LED đổi
+    connect(m_vehicle, &VehicleController::changed, this, [this] {
+        if (m_vehicle && m_vehicle->ledOn() != m_lastLed)
+            sendVehicleState();
+    });
+
+    if (m_connected)
+        sendVehicleState();
+}
+
+void AIWebSocketClient::sendVehicleState()
+{
+    if (!m_vehicle)
+        return;
+    m_lastLed    = m_vehicle->ledOn();
+    m_lastOnline = m_vehicle->online();
+    sendJson({
+        {QStringLiteral("type"),   QStringLiteral("vehicle_state")},
+        {QStringLiteral("led"),    m_lastLed},
+        {QStringLiteral("online"), m_lastOnline},
+        });
+}
+
+void AIWebSocketClient::handleVehicleCommand(const QJsonObject &obj)
+{
+    bool ok = false;
+    const QString device = obj.value(QStringLiteral("device")).toString();
+    const QString state  = obj.value(QStringLiteral("state")).toString();
+
+    if (m_vehicle && device == QLatin1String("light")
+        && (state == QLatin1String("on") || state == QLatin1String("off"))) {
+        // setLed trả false nếu CAN chưa online hoặc gửi frame thất bại
+        ok = m_vehicle->setLed(state == QLatin1String("on"));
+    } else {
+        qWarning() << "[AI-WS] Bad vehicle_cmd:" << obj;
+    }
+
+    qInfo() << "[AI-WS] vehicle_cmd" << device << state << "->" << (ok ? "OK" : "FAIL");
+
+    sendJson({
+        {QStringLiteral("type"), QStringLiteral("vehicle_ack")},
+        {QStringLiteral("id"),   obj.value(QStringLiteral("id"))},
+        {QStringLiteral("ok"),   ok},
+        });
 }
 
 void AIWebSocketClient::open()
@@ -64,6 +130,9 @@ void AIWebSocketClient::onConnected()
     m_connected = true;
     m_reconnectTimer.stop();
     emit connectedChanged(true);
+
+    // Session mới ở server chưa biết trạng thái đèn → báo ngay
+    sendVehicleState();
 }
 
 void AIWebSocketClient::onDisconnected()
@@ -116,6 +185,12 @@ void AIWebSocketClient::onTextMessage(const QString &message)
         QVariantMap cmd = obj.toVariantMap();
         cmd.remove(QStringLiteral("type"));
         emit musicCommand(cmd);
+    } else if (type == QLatin1String("vehicle_cmd")) {
+        handleVehicleCommand(obj);
+    } else if (type.startsWith(QLatin1String("nav_"))) {
+        emit controlMessage(obj);
+    } else if (type == QLatin1String("stt_text")) {
+        // server gửi cho UI hiện câu người dùng nói; chưa dùng thì bỏ qua, khỏi cảnh báo
     } else {
         qWarning() << "[AI-WS] Unknown message type:" << type;
     }
@@ -128,4 +203,12 @@ void AIWebSocketClient::onBinaryMessage(const QByteArray &data)
         emit replyFinished();
     else
         emit audioReceived(data);
+}
+
+void AIWebSocketClient::sendJson(const QJsonObject &obj)
+{
+    if (m_socket.state() != QAbstractSocket::ConnectedState)
+        return;
+    m_socket.sendTextMessage(
+        QString::fromUtf8(QJsonDocument(obj).toJson(QJsonDocument::Compact)));
 }

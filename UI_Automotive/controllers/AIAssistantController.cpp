@@ -9,7 +9,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-
+#include "NavigationState.h"
+#include <QJsonArray>
+#include <QJsonObject>
 namespace {
 constexpr int kSampleRate   = 16000;                 // khớp SAMPLE_RATE server
 constexpr int kFrameMs      = 20;
@@ -50,6 +52,8 @@ AIAssistantController::AIAssistantController(QObject *parent)
             this, &AIAssistantController::onClientError);
     connect(m_client, &AIWebSocketClient::musicCommand,
             this, &AIAssistantController::onMusicCommand);
+    connect(m_client, &AIWebSocketClient::controlMessage,
+            this, &AIAssistantController::onControlMessage);
 
     m_pumpTimer.setInterval(15);
     connect(&m_pumpTimer, &QTimer::timeout, this, &AIAssistantController::pumpPlayback);
@@ -325,7 +329,29 @@ void AIAssistantController::processFrame(const QByteArray &frame)
             endUtterance();
         return;
     }
+    // const qreal threshold = std::max(m_vadThreshold, m_noiseFloor * 2.5);
+    // const bool voice = rms > threshold;
 
+    // // Log mỗi giây để thấy mic đang ở mức nào
+    // if (m_state == Listening && (++m_dbgFrames % 50) == 0)
+    //     qInfo().nospace() << "[AI] rms=" << rms << " thr=" << threshold
+    //                       << " floor=" << m_noiseFloor;
+
+    // if (m_state == Listening) {
+    //     m_preroll.append(frame);
+    //     if (m_preroll.size() > kPrerollFrames)
+    //         m_preroll.removeFirst();
+
+    //     if (voice) {
+    //         if (++m_voiceRun >= kStartFrames)
+    //             beginUtterance();
+    //     } else {
+    //         m_voiceRun = 0;
+    //         // Chỉ học nhiễu từ frame chắc chắn là nền, học chậm, có trần
+    //         m_noiseFloor = std::min<qreal>(0.01, 0.995 * m_noiseFloor + 0.005 * rms);
+    //     }
+    //     return;
+    // }
     qreal threshold = std::max(m_vadThreshold, m_noiseFloor * 2.5);
     if (m_musicPlaying) {
         // Chỉ học mức nhạc ở trạng thái Listening (khi Recording thì đóng băng)
@@ -572,4 +598,38 @@ void AIAssistantController::setMusicPlaying(bool playing)
     m_musicWarmup  = playing ? kMusicWarmupFrames : 0;
     m_voiceRun     = 0;
     qInfo() << "[AI] music playing =" << playing;
+}
+void AIAssistantController::setNavigationState(NavigationState *nav)
+{
+    m_nav = nav;
+    if (!m_nav)
+        return;
+
+    // IVI → server: báo kết quả tìm được để server đọc TTS
+    connect(m_nav, &NavigationState::voiceReport, this, [this](const QVariantMap &info) {
+        QJsonObject o = QJsonObject::fromVariantMap(info);
+        o[QStringLiteral("type")] = QStringLiteral("nav_report");
+        m_client->sendJson(o);
+    });
+}
+
+void AIAssistantController::onControlMessage(const QJsonObject &o)
+{
+    if (!m_nav)
+        return;
+
+    const QString type = o.value(QStringLiteral("type")).toString();
+
+    if (type == QLatin1String("nav_destination")) {
+        QStringList queries;
+        for (const QJsonValue &v : o.value(QStringLiteral("queries")).toArray())
+            queries << v.toString();
+        m_nav->requestDestination(queries,
+                                  o.value(QStringLiteral("name")).toString(),
+                                  o.value(QStringLiteral("nearest")).toBool());
+    } else if (type == QLatin1String("nav_confirm")) {
+        m_nav->confirmVoice();
+    } else if (type == QLatin1String("nav_cancel")) {
+        m_nav->cancelVoice();
+    }
 }

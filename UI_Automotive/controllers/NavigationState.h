@@ -2,6 +2,8 @@
 
 #include <QObject>
 #include <QString>
+#include <QStringList>
+#include <QVariantMap>
 
 // Trạng thái dẫn đường dùng chung giữa các page (NavigationPage ghi, HomePage đọc).
 // Đăng ký là context property "navigationState" (cùng chỗ với weatherController).
@@ -34,9 +36,20 @@ public:
                                  const QString &remainingTime);
 
     Q_INVOKABLE void reset();
+    Q_INVOKABLE void requestDestination(const QStringList &queries, const QString &name, bool nearest);
+    Q_INVOKABLE QVariantMap takePendingRequest();
+    Q_INVOKABLE void confirmVoice();
+    Q_INVOKABLE void cancelVoice();
+    Q_INVOKABLE void pickVoice(int index, int step);          // index 1-based (0 = dùng step)
+    Q_INVOKABLE void reportVoice(const QVariantMap &info);
 
 signals:
     void changed();
+    void destinationRequested();
+    void voiceConfirmed();
+    void voiceCancelled();
+    void voicePick(int index, int step);
+    void voiceReport(const QVariantMap &info);
 
 private:
     bool m_active = false;
@@ -45,4 +58,7 @@ private:
     QString m_distance;
     QString m_remDistance;
     QString m_remTime;
+    QStringList m_pendingQueries;
+    QString m_pendingName;
+    bool m_pendingNearest = false;
 };

@@ -11,7 +11,7 @@ Item {
                   : ""
 
     // Hạ nhạc khi bạn đang nói / AI đang trả lời
-    readonly property real duckFactor: 0.25
+    readonly property real duckFactor: 0.15
     property real _savedVolume: -1
 
     function duck(on) {

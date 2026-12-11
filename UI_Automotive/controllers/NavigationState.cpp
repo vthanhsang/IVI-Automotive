@@ -29,3 +29,32 @@ void NavigationState::reset()
 {
     setGuidance(false, QString(), QString(), QString(), QString(), QString());
 }
+void NavigationState::requestDestination(const QStringList &queries, const QString &name, bool nearest)
+{
+    if (queries.isEmpty())
+        return;
+
+    m_pendingQueries = queries;
+    m_pendingName = name;
+    m_pendingNearest = nearest;
+    emit destinationRequested();
+}
+
+QVariantMap NavigationState::takePendingRequest()
+{
+    QVariantMap m;
+    if (!m_pendingQueries.isEmpty()) {
+        m[QStringLiteral("queries")] = m_pendingQueries;
+        m[QStringLiteral("name")] = m_pendingName;
+        m[QStringLiteral("nearest")] = m_pendingNearest;
+    }
+    m_pendingQueries.clear();
+    m_pendingName.clear();
+    m_pendingNearest = false;
+    return m;
+}
+
+void NavigationState::confirmVoice() { emit voiceConfirmed(); }
+void NavigationState::cancelVoice()  { emit voiceCancelled(); }
+void NavigationState::pickVoice(int index, int step) { emit voicePick(index, step); }
+void NavigationState::reportVoice(const QVariantMap &info) { emit voiceReport(info); }

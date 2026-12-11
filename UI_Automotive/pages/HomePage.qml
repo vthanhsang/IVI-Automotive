@@ -7,11 +7,14 @@ Item {
     id: home
     // ── Trạng thái xe
     readonly property bool online: vehicleController.online
+    readonly property bool bodyOnline: vehicleController.bodyOnline
     property int    batteryLevel: vehicleController.potPercent
     property bool   lightOn:      vehicleController.ledOn
-    property bool   doorsLocked:  false
+    property bool doorOpen:    vehicleController.doorOpen
     property real   cabinTemp:    vehicleController.temperature
     property int    cabinHumidity: vehicleController.humidity
+    readonly property int doorAngleOpen: 90
+    readonly property bool doorMoving: vehicleController.doorAngle !== (doorOpen ? doorAngleOpen : 0)
 
     property int speedLimit: 120
     readonly property bool overSpeed: online && vehicleController.speed > speedLimit
@@ -267,28 +270,41 @@ Item {
                 valueColor: color_icon
             }
 
-            // Đèn: bật = vàng, tắt = cyan
+            // Đèn: bật = vàng, tắt = cyan, mất Body ECU = cyan "--"
             StatusCard {
                 id: card2
                 iconSource: "../assets/images/home_icon/light.svg"
                 titleText: "Cabin Light"
-                valueText: lightOn ? "Light On" : "Light Off"
-                color_icon: lightOn ? colorWarn : colorNeutral
-                valueColor: lightOn ? colorWarn : Theme.cardTextValue
+                valueText: !home.bodyOnline ? "--"
+                         : lightOn ? "Light On" : "Light Off"
+                color_icon: (home.bodyOnline && lightOn) ? colorWarn : colorNeutral
+                valueColor: (home.bodyOnline && lightOn) ? colorWarn : Theme.cardTextValue
                 MouseArea {
-                                    anchors.fill: parent
-                                    onClicked: vehicleController.setLed(!vehicleController.ledOn)
-                                }
+                    anchors.fill: parent
+                    enabled: home.bodyOnline
+                    onClicked: vehicleController.setLed(!vehicleController.ledOn)
+                }
             }
 
             // Cửa: khóa = xanh, mở = đỏ
             StatusCard {
                 id: card3
                 iconSource: "../assets/images/home_icon/lockdoor_icon.svg"
-                titleText: "Vehicle Security"
-                valueText: doorsLocked ? "Doors Locked" : "Doors Unlocked"
-                color_icon: doorsLocked ? colorGood : colorDanger
-                valueColor: doorsLocked ? Theme.cardTextValue : colorDanger
+                titleText: "Door"
+                valueText: !home.bodyOnline ? "--"
+                         : doorMoving ? (doorOpen ? "Opening…" : "Closing…")
+                         : doorOpen ? "Door Open" : "Door Closed"
+                color_icon: !home.bodyOnline ? colorNeutral
+                          : doorMoving ? colorWarn
+                          : doorOpen ? colorDanger : colorGood
+                valueColor: !home.bodyOnline ? Theme.cardTextValue
+                          : doorMoving ? colorWarn
+                          : doorOpen ? colorDanger : Theme.cardTextValue
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: home.bodyOnline
+                    onClicked: vehicleController.setDoor(!vehicleController.doorOpen)
+                }
             }
 
             // Điều hòa: lạnh xanh dương, vừa cyan, nóng cam
