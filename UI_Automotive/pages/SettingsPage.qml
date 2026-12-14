@@ -556,6 +556,8 @@ Item {
                         width: 253
                         height: 264
 
+                        OtaDialog { id: otaDialog }
+
                         Timer {
                             id: diagnosticTimer
                             interval: 30000
@@ -592,45 +594,28 @@ Item {
                         }
 
                         Item {
-                            id: columnctr
+                                id: columnctr
+                                width: 213.33
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                anchors.top: divider.bottom
+                                anchors.topMargin: 16
 
-                            width: 213.33
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.top: divider.bottom
-                            anchors.topMargin: 16
+                                Column {
+                                    id: infoColumn
+                                    width: parent.width
+                                    spacing: 12
 
-                            Column {
-                                id: infoColumn
-                                width: parent.width
-                                spacing: 12
-
-                                InfoRow {
-                                    width: infoColumn.width
-                                    label: {
-                                        languageRevision
-                                        return qsTr("Software Version")
+                                    InfoRow {
+                                        width: infoColumn.width
+                                        label: { languageRevision; return qsTr("Software Version") }
+                                        value: "v" + ota.currentVersion
                                     }
-                                    value: qsTr("v2.4.12-build")
-                                }
-
-                                InfoRow {
-                                    width: infoColumn.width
-                                    label: {
-                                        languageRevision
-                                        return qsTr("Hardware ID")
+                                    InfoRow {
+                                        width: infoColumn.width
+                                        label: { languageRevision; return qsTr("Last Checked") }
+                                        value: ota.lastChecked
                                     }
-                                    value: qsTr("OBD-X-9982")
                                 }
-
-                                InfoRow {
-                                    width: infoColumn.width
-                                    label: {
-                                        languageRevision
-                                        return qsTr("Last Checked")
-                                    }
-                                    value: qsTr("Today, 08:32 AM")
-                                }
-                            }
                         }
 
                         // 10 lần chạm trong 30s để mở trang chẩn đoán

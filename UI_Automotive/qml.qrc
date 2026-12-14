@@ -28,6 +28,7 @@
             <file>components/RoadLines.qml</file>
             <file>components/AmbientBackground.qml</file>
             <file>components/MusicVoiceBridge.qml</file>
+            <file>components/OtaDialog.qml</file>
 
             <file>animations/SplashScreen.qml</file>
 

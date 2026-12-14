@@ -31,7 +31,8 @@ SOURCES += \
     controllers/PhotonGeocoder.cpp \
     controllers/NavigationState.cpp \
     controllers/CanManager.cpp \
-    controllers/VehicleController.cpp
+    controllers/VehicleController.cpp \
+    ota/OtaUpdater.cpp
 
 HEADERS += \
     languages/LanguageManager.h \
@@ -45,11 +46,15 @@ HEADERS += \
     controllers/PhotonGeocoder.h \
     controllers/NavigationState.h \
     controllers/CanManager.h \
-    controllers/VehicleController.h
+    controllers/VehicleController.h \
+    ota/OtaUpdater.h
 
 RESOURCES += qml.qrc
 
-
+# Version được CI truyền vào qua biến môi trường APP_VERSION
+APP_VERSION = $$(APP_VERSION)
+isEmpty(APP_VERSION): APP_VERSION = 1.0.0
+DEFINES += APP_VERSION=\\\"$$APP_VERSION\\\"
 # Additional import path used to resolve QML modules in Qt Creator's code model
 QML_IMPORT_PATH =
 

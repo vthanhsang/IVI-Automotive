@@ -12,6 +12,7 @@
 #include "controllers/NavigationState.h"
 #include "controllers/CanManager.h"
 #include "controllers/VehicleController.h"
+#include "ota/OtaUpdater.h"
 
 int main(int argc, char *argv[])
 {
@@ -36,12 +37,13 @@ int main(int argc, char *argv[])
     SystemMonitor systemMonitor;
     MusicController musicController;
     WeatherController weatherController;
-
+    OtaUpdater ota;
     QQmlApplicationEngine engine;
 
     engine.rootContext()->setContextProperty("aiAssistant", &aiAssistant);
     engine.rootContext()->setContextProperty("vehicleController", &vehicleController);
     engine.rootContext()->setContextProperty("navigationState", &navigationState);   // đăng ký 1 lần
+
 
     canManager.start("can0");
 
@@ -60,6 +62,8 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty("systemMonitor", &systemMonitor);
     engine.rootContext()->setContextProperty("musicController", &musicController);
     engine.rootContext()->setContextProperty("weatherController", &weatherController);
+    qmlRegisterUncreatableType<OtaUpdater>("ota", 1, 0, "OtaUpdater", "enum only");
+    engine.rootContext()->setContextProperty("ota", &ota);
 
     engine.load(QUrl(QStringLiteral("qrc:/main.qml")));
     if (engine.rootObjects().isEmpty())
