@@ -20,7 +20,7 @@
 
 namespace {
 // TODO: đổi thành owner/repo thật của bạn
-const QString kRepo        = QStringLiteral("vthanhsang/REPO_NAME");
+const QString kRepo        = QStringLiteral("vthanhsang/IVI-Automotive");
 const QString kAssetSuffix = QStringLiteral("_aarch64.tar.gz");
 const QString kSumsName    = QStringLiteral("SHA256SUMS");
 const QString kBinaryName  = QStringLiteral("UI_Automotive");
