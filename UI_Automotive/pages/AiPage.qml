@@ -312,7 +312,7 @@ Item {
             default:          return "idle"
             }
         }
-        property string assistantName: "ARIA"
+        property string assistantName: "Sory"
         property string responseText: aiAssistant.lastReply
 
         readonly property color stateColor: aiState === "listening" ? "#22C55E"

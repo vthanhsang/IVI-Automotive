@@ -31,7 +31,7 @@ void AIWebSocketClient::setAutoReconnect(bool enable, int intervalMs)
         m_reconnectTimer.stop();
 }
 
-// ── Vehicle (điều khiển đèn qua CAN) ──────────────────────────────
+// ── Vehicle (điều khiển đèn + cửa qua CAN, Body ECU) ──────────────
 void AIWebSocketClient::setVehicle(VehicleController *v)
 {
     if (m_vehicle == v)
@@ -43,21 +43,31 @@ void AIWebSocketClient::setVehicle(VehicleController *v)
     if (!m_vehicle)
         return;
 
-    m_lastLed    = m_vehicle->ledOn();
-    m_lastOnline = m_vehicle->online();
+    m_lastLed        = m_vehicle->ledOn();
+    m_lastOnline     = m_vehicle->bodyOnline();
+    m_lastDoorOpen   = m_vehicle->doorOpen();
+    m_lastBodyOnline = m_vehicle->bodyOnline();
 
-    // online đổi → báo server
-    connect(m_vehicle, &VehicleController::onlineChanged,
-            this, &AIWebSocketClient::sendVehicleState);
-
-    // changed bắn rất thường xuyên (speed, nhiệt độ...) → chỉ báo khi LED đổi
-    connect(m_vehicle, &VehicleController::changed, this, [this] {
-        if (m_vehicle && m_vehicle->ledOn() != m_lastLed)
-            sendVehicleState();
+    // Body ECU online đổi → báo cả đèn lẫn cửa
+    connect(m_vehicle, &VehicleController::bodyOnlineChanged, this, [this] {
+        sendVehicleState();
+        sendDoorState();
     });
 
-    if (m_connected)
+    // changed bắn rất thường xuyên (speed, nhiệt độ...) → chỉ báo khi LED / cửa đổi
+    connect(m_vehicle, &VehicleController::changed, this, [this] {
+        if (!m_vehicle)
+            return;
+        if (m_vehicle->ledOn() != m_lastLed)
+            sendVehicleState();
+        if (m_vehicle->doorOpen() != m_lastDoorOpen)
+            sendDoorState();
+    });
+
+    if (m_connected) {
         sendVehicleState();
+        sendDoorState();
+    }
 }
 
 void AIWebSocketClient::sendVehicleState()
@@ -65,11 +75,24 @@ void AIWebSocketClient::sendVehicleState()
     if (!m_vehicle)
         return;
     m_lastLed    = m_vehicle->ledOn();
-    m_lastOnline = m_vehicle->online();
+    m_lastOnline = m_vehicle->bodyOnline();   // đèn nằm trên Body ECU
     sendJson({
         {QStringLiteral("type"),   QStringLiteral("vehicle_state")},
         {QStringLiteral("led"),    m_lastLed},
         {QStringLiteral("online"), m_lastOnline},
+        });
+}
+
+void AIWebSocketClient::sendDoorState()
+{
+    if (!m_vehicle)
+        return;
+    m_lastDoorOpen   = m_vehicle->doorOpen();
+    m_lastBodyOnline = m_vehicle->bodyOnline();
+    sendJson({
+        {QStringLiteral("type"),   QStringLiteral("door_state")},
+        {QStringLiteral("open"),   m_lastDoorOpen},
+        {QStringLiteral("online"), m_lastBodyOnline},
         });
 }
 
@@ -81,7 +104,7 @@ void AIWebSocketClient::handleVehicleCommand(const QJsonObject &obj)
 
     if (m_vehicle && device == QLatin1String("light")
         && (state == QLatin1String("on") || state == QLatin1String("off"))) {
-        // setLed trả false nếu CAN chưa online hoặc gửi frame thất bại
+        // setLed trả false nếu Body ECU chưa online hoặc gửi frame thất bại
         ok = m_vehicle->setLed(state == QLatin1String("on"));
     } else {
         qWarning() << "[AI-WS] Bad vehicle_cmd:" << obj;
@@ -94,6 +117,41 @@ void AIWebSocketClient::handleVehicleCommand(const QJsonObject &obj)
         {QStringLiteral("id"),   obj.value(QStringLiteral("id"))},
         {QStringLiteral("ok"),   ok},
         });
+}
+
+void AIWebSocketClient::handleDoorCommand(const QJsonObject &obj)
+{
+    const QJsonValue openVal = obj.value(QStringLiteral("open"));
+    const bool open = openVal.toBool();
+
+    bool    ok = false;
+    QString reason;
+
+    if (!m_vehicle || !openVal.isBool()) {
+        reason = QStringLiteral("send_failed");
+    } else if (!m_vehicle->bodyOnline()) {
+        reason = QStringLiteral("offline");
+    } else if (open && m_vehicle->speed() > 0) {
+        // Interlock: không mở cửa khi xe đang chạy (đóng cửa thì luôn cho phép)
+        reason = QStringLiteral("moving");
+    } else if (!m_vehicle->setDoor(open)) {
+        reason = QStringLiteral("send_failed");
+    } else {
+        ok = true;
+    }
+
+    qInfo() << "[AI-WS] door_cmd open=" << open << "->"
+            << (ok ? "OK" : reason);
+
+    QJsonObject ack{
+        {QStringLiteral("type"), QStringLiteral("door_ack")},
+        {QStringLiteral("id"),   obj.value(QStringLiteral("id"))},
+        {QStringLiteral("ok"),   ok},
+        {QStringLiteral("open"), m_vehicle ? m_vehicle->doorOpen() : false},
+        };
+    if (!ok)
+        ack.insert(QStringLiteral("reason"), reason);
+    sendJson(ack);
 }
 
 void AIWebSocketClient::open()
@@ -131,8 +189,9 @@ void AIWebSocketClient::onConnected()
     m_reconnectTimer.stop();
     emit connectedChanged(true);
 
-    // Session mới ở server chưa biết trạng thái đèn → báo ngay
+    // Session mới ở server chưa biết trạng thái đèn / cửa → báo ngay
     sendVehicleState();
+    sendDoorState();
 }
 
 void AIWebSocketClient::onDisconnected()
@@ -187,6 +246,8 @@ void AIWebSocketClient::onTextMessage(const QString &message)
         emit musicCommand(cmd);
     } else if (type == QLatin1String("vehicle_cmd")) {
         handleVehicleCommand(obj);
+    } else if (type == QLatin1String("door_cmd")) {
+        handleDoorCommand(obj);
     } else if (type.startsWith(QLatin1String("nav_"))) {
         emit controlMessage(obj);
     } else if (type == QLatin1String("stt_text")) {

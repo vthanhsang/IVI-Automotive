@@ -52,6 +52,8 @@ private slots:
 private:
     void scheduleReconnect();
     void sendVehicleState();
+    void sendDoorState();
+    void handleDoorCommand(const QJsonObject &obj);
     void handleVehicleCommand(const QJsonObject &obj);
 
     QWebSocket m_socket;
@@ -65,4 +67,7 @@ private:
     QPointer<VehicleController> m_vehicle;
     bool       m_lastLed       = false;
     bool       m_lastOnline    = false;
+
+    bool m_lastDoorOpen   = false;
+    bool m_lastBodyOnline = false;
 };
