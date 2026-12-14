@@ -12,6 +12,8 @@ jobs:
   build:
     name: Build IVI for Raspberry Pi ARM64
     runs-on: ubuntu-24.04-arm
+    env:
+      PROJECT_DIR: UI_Automotive
 
     steps:
       - name: Checkout source
@@ -36,6 +38,7 @@ jobs:
           docker run --rm \
             --platform linux/arm64 \
             -e APP_VERSION="${{ steps.ver.outputs.version }}" \
+            -e PROJECT_DIR="$PROJECT_DIR" \
             -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
             -v "$GITHUB_WORKSPACE:/work" -w /work \
             debian:trixie \
@@ -47,7 +50,8 @@ jobs:
                 qt6-location-dev qt6-positioning-dev \
                 qt6-multimedia-dev qt6-websockets-dev
 
-              qmake6 --version
+              cd "/work/$PROJECT_DIR"
+              ls -la
               qmake6 UI_Automotive.pro CONFIG+=release
               make -j"$(nproc)"
 
@@ -62,7 +66,7 @@ jobs:
         run: |
           TAG="${{ steps.ver.outputs.tag }}"
           mkdir -p release/ivi-release
-          cp UI_Automotive release/ivi-release/
+          cp "$PROJECT_DIR/UI_Automotive" release/ivi-release/
 
           cat > release/ivi-release/manifest.json <<EOF
           {
