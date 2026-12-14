@@ -658,6 +658,7 @@ Item {
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.bottom: parent.bottom
                             anchors.bottomMargin: 24
+                            opacity: ota.busy ? 0.6 : 1.0
 
                             scale: checkMouse.pressed ? 0.97 : 1.0
                             Behavior on scale { NumberAnimation { duration: 90 } }
@@ -710,6 +711,11 @@ Item {
                             MouseArea {
                                 id: checkMouse
                                 anchors.fill: parent
+                                enabled: !ota.busy
+                                onClicked: {
+                                    ota.checkForUpdates()
+                                    otaDialog.open()
+                                }
                             }
                         }
                     }
