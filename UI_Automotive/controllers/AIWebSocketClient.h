@@ -26,6 +26,7 @@ public:
 
     // Nối VehicleController để điều khiển đèn qua CAN theo lệnh giọng nói
     void setVehicle(VehicleController *v);
+    Q_INVOKABLE void sendAlert(const QString &kind, int value);
 
 public slots:
     void open();

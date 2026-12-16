@@ -13,7 +13,7 @@
 #include "controllers/CanManager.h"
 #include "controllers/VehicleController.h"
 #include "ota/OtaUpdater.h"
-
+#include "controllers/OverspeedMonitor.h"
 int main(int argc, char *argv[])
 {
     QCoreApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
@@ -33,6 +33,9 @@ int main(int argc, char *argv[])
 
     CanManager canManager;
     VehicleController vehicleController(&canManager);
+    OverspeedMonitor overspeed(&vehicleController);
+    QObject::connect(&overspeed, &OverspeedMonitor::alert,
+                     &aiAssistant, &AIAssistantController::sendAlert);
 
     SystemMonitor systemMonitor;
     MusicController musicController;
@@ -43,7 +46,7 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty("aiAssistant", &aiAssistant);
     engine.rootContext()->setContextProperty("vehicleController", &vehicleController);
     engine.rootContext()->setContextProperty("navigationState", &navigationState);   // đăng ký 1 lần
-
+    engine.rootContext()->setContextProperty("overspeed", &overspeed);
 
     canManager.start("can0");
 

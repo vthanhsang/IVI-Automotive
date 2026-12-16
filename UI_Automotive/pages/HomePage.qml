@@ -25,6 +25,13 @@ Item {
     readonly property color colorDanger:  "#EF4444"  // đỏ
     readonly property color colorNeutral: "#00D9F2"  // cyan
 
+
+    OverspeedAlert {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 108
+    }
+
     anchors.fill: parent
 
     //background

@@ -633,3 +633,8 @@ void AIAssistantController::onControlMessage(const QJsonObject &o)
         m_nav->cancelVoice();
     }
 }
+
+void AIAssistantController::sendAlert(const QString &kind, int value)
+{
+    m_client->sendAlert(kind, value);
+}

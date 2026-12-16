@@ -32,7 +32,8 @@ SOURCES += \
     controllers/NavigationState.cpp \
     controllers/CanManager.cpp \
     controllers/VehicleController.cpp \
-    ota/OtaUpdater.cpp
+    ota/OtaUpdater.cpp \
+    controllers/OverspeedMonitor.cpp
 
 HEADERS += \
     languages/LanguageManager.h \
@@ -47,7 +48,8 @@ HEADERS += \
     controllers/NavigationState.h \
     controllers/CanManager.h \
     controllers/VehicleController.h \
-    ota/OtaUpdater.h
+    ota/OtaUpdater.h \
+    controllers/OverspeedMonitor.h
 
 RESOURCES += qml.qrc
 
