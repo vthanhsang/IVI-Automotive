@@ -55,7 +55,7 @@ public:
     QUrl    serverUrl() const;
     void    setServerUrl(const QUrl &url);
     void setNavigationState(NavigationState *nav);
-    void sendAlert(const QString &kind, int value);
+    void sendAlert(const QString &kind, int value, const QString &lang);
 
     // Tinh chỉnh VAD (RMS chuẩn hoá 0..1)
     Q_INVOKABLE void setVadThreshold(qreal rms) { m_vadThreshold = rms; }

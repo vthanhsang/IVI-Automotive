@@ -25,8 +25,12 @@ Rectangle {
         }
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            text: alert.level === 2 ? "Vượt tốc độ " + overspeed.limit + " km/h"
-                                    : "Sắp vượt ngưỡng " + overspeed.limit + " km/h"
+            text: {
+                const en = languageManager.currentLanguage.startsWith("en")
+                if (alert.level === 2)
+                    return (en ? "Over speed limit " : "Vượt tốc độ ") + overspeed.limit + " km/h"
+                return (en ? "Approaching " : "Sắp vượt ngưỡng ") + overspeed.limit + " km/h"
+            }
             font.pixelSize: 18
             font.bold: alert.level === 2
             color: alert.level === 2 ? "white" : Theme.homeTextPrimary

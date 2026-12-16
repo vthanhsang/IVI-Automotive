@@ -273,11 +273,12 @@ void AIWebSocketClient::sendJson(const QJsonObject &obj)
     m_socket.sendTextMessage(
         QString::fromUtf8(QJsonDocument(obj).toJson(QJsonDocument::Compact)));
 }
-void AIWebSocketClient::sendAlert(const QString &kind, int value)
+void AIWebSocketClient::sendAlert(const QString &kind, int value, const QString &lang)
 {
     sendJson({
         {QStringLiteral("type"),  QStringLiteral("vehicle_alert")},
         {QStringLiteral("kind"),  kind},
         {QStringLiteral("value"), value},
+        {QStringLiteral("lang"),  lang},
         });
 }

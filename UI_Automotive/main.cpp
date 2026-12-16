@@ -34,8 +34,10 @@ int main(int argc, char *argv[])
     CanManager canManager;
     VehicleController vehicleController(&canManager);
     OverspeedMonitor overspeed(&vehicleController);
-    QObject::connect(&overspeed, &OverspeedMonitor::alert,
-                     &aiAssistant, &AIAssistantController::sendAlert);
+    QObject::connect(&overspeed, &OverspeedMonitor::alert, &aiAssistant,
+                     [&](const QString &kind, int value) {
+                         aiAssistant.sendAlert(kind, value, languageManager.currentLanguage());
+                     });
 
     SystemMonitor systemMonitor;
     MusicController musicController;

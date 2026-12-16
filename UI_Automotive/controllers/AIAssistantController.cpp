@@ -634,7 +634,7 @@ void AIAssistantController::onControlMessage(const QJsonObject &o)
     }
 }
 
-void AIAssistantController::sendAlert(const QString &kind, int value)
+void AIAssistantController::sendAlert(const QString &kind, int value, const QString &lang)
 {
-    m_client->sendAlert(kind, value);
+    m_client.sendAlert(kind, value, lang);   // m_client: đổi theo tên biến của bạn
 }
