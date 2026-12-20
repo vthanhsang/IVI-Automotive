@@ -144,14 +144,14 @@ private:
     QIODevice  *m_micIo = nullptr;
     QByteArray  m_micBuf;
     QList<QByteArray> m_preroll;
-    qreal m_vadThreshold = 0.02;   // sàn tối thiểu
-    qreal m_noiseFloor   = 0.003;  // tự thích nghi
+    qreal m_vadThreshold = 0.015;  // sàn tối thiểu
+    qreal m_noiseFloor   = 0.004;  // tự thích nghi
     int   m_voiceRun     = 0;
     int   m_hangover     = 0;
     int   m_utterFrames  = 0;
 
     QByteArray applyGain(QByteArray frame) const;
-    qreal m_inputGain = 5.0;//chinh gain
+    qreal m_inputGain = 8.0;//chinh gain
     int   m_dbgFrames = 0;
 
     // Playback

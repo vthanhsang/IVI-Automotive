@@ -22,7 +22,7 @@ constexpr int kFrameMs      = 20;
 constexpr int kFrameBytes   = kSampleRate * 2 * kFrameMs / 1000;   // 640 B
 constexpr int kPrerollFrames   = 15;   // 300 ms trước khi phát hiện giọng
 constexpr int kStartFrames     = 3;    // 60 ms liên tục mới coi là bắt đầu nói
-constexpr int kHangoverFrames  = 15;   // 300 ms im lặng thì coi là hết câu
+constexpr int kHangoverFrames  = 20;   // 400 ms im lặng thì coi là hết câu
 constexpr int kMaxUtterFrames  = 750;  // 15 s: ép kết thúc
 constexpr int kThinkingTimeoutMs = 45000;
 constexpr int kMicTailMs       = 300;  // chờ tiếng vang tắt trước khi mở lại mic
@@ -396,7 +396,7 @@ void AIAssistantController::processFrame(const QByteArray &frame)
     //     }
     //     return;
     // }
-    qreal threshold = std::max(m_vadThreshold, m_noiseFloor * 2.5);
+    qreal threshold = std::max(m_vadThreshold, m_noiseFloor * 2.2);
     if (m_musicPlaying) {
         // Chỉ học mức nhạc ở trạng thái Listening (khi Recording thì đóng băng)
         if (m_state == Listening)
@@ -433,7 +433,7 @@ void AIAssistantController::processFrame(const QByteArray &frame)
                 beginUtterance();
         } else {
             m_voiceRun = 0;
-            m_noiseFloor = std::min<qreal>(0.01, 0.995 * m_noiseFloor + 0.005 * rms);
+            m_noiseFloor = std::min<qreal>(0.025, 0.995 * m_noiseFloor + 0.005 * rms);
         }
         return;
     }
