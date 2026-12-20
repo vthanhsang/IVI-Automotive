@@ -145,12 +145,20 @@ private:
     QByteArray  m_micBuf;
     QList<QByteArray> m_preroll;
     qreal m_vadThreshold = 0.015;  // sàn tối thiểu
-    qreal m_noiseFloor   = 0.004;  // tự thích nghi
+    qreal m_noiseFloor   = 0.005;  // tự thích nghi
     int   m_voiceRun     = 0;
     int   m_hangover     = 0;
     int   m_utterFrames  = 0;
+    int   m_calibFrames  = 0;
+    qreal m_recMinRms    = 1.0;
 
-    QByteArray applyGain(QByteArray frame) const;
+    // 2nd-order Butterworth 200 Hz high-pass filter state (cắt nhiễu nền tần số thấp của USB mic)
+    double m_hpX1 = 0.0;
+    double m_hpX2 = 0.0;
+    double m_hpY1 = 0.0;
+    double m_hpY2 = 0.0;
+
+    QByteArray preprocessFrame(QByteArray frame);
     qreal m_inputGain = 8.0;//chinh gain
     int   m_dbgFrames = 0;
 

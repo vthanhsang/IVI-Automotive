@@ -22,7 +22,8 @@ constexpr int kFrameMs      = 20;
 constexpr int kFrameBytes   = kSampleRate * 2 * kFrameMs / 1000;   // 640 B
 constexpr int kPrerollFrames   = 15;   // 300 ms trước khi phát hiện giọng
 constexpr int kStartFrames     = 3;    // 60 ms liên tục mới coi là bắt đầu nói
-constexpr int kHangoverFrames  = 20;   // 400 ms im lặng thì coi là hết câu
+constexpr int kHangoverFrames  = 18;   // 360 ms im lặng thì coi là hết câu
+constexpr int kCalibFrames     = 15;   // 300 ms đầu khi mở mic: học nền nhiễu trước khi kích hoạt
 constexpr int kMaxUtterFrames  = 750;  // 15 s: ép kết thúc
 constexpr int kThinkingTimeoutMs = 45000;
 constexpr int kMicTailMs       = 300;  // chờ tiếng vang tắt trước khi mở lại mic
@@ -309,6 +310,8 @@ bool AIAssistantController::startMic()
     }
     connect(m_micIo, &QIODevice::readyRead, this, &AIAssistantController::onMicReadyRead);
     m_micBuf.clear();
+    m_hpX1 = m_hpX2 = m_hpY1 = m_hpY2 = 0.0;
+    m_calibFrames = kCalibFrames;
     resetVad();
     qInfo() << "[AI] Mic started:" << dev.description();
     return true;
@@ -324,6 +327,7 @@ void AIAssistantController::stopMic()
     m_source.reset();
     m_micIo = nullptr;
     m_micBuf.clear();
+    m_hpX1 = m_hpX2 = m_hpY1 = m_hpY2 = 0.0;
 }
 
 void AIAssistantController::resetVad()
@@ -332,6 +336,7 @@ void AIAssistantController::resetVad()
     m_preroll.clear();
     m_micBuf.clear();
     m_voiceRun = m_hangover = m_utterFrames = 0;
+    m_recMinRms = 1.0;
     if (m_level != 0.0) { m_level = 0.0; emit levelChanged(); }
 }
 
@@ -341,7 +346,7 @@ void AIAssistantController::onMicReadyRead()
         return;
     m_micBuf.append(m_micIo->readAll());
     while (m_micBuf.size() >= kFrameBytes) {
-        const QByteArray frame = applyGain(m_micBuf.left(kFrameBytes));
+        const QByteArray frame = preprocessFrame(m_micBuf.left(kFrameBytes));
         m_micBuf.remove(0, kFrameBytes);
         processFrame(frame);
     }
@@ -373,47 +378,38 @@ void AIAssistantController::processFrame(const QByteArray &frame)
             endUtterance();
         return;
     }
-    // const qreal threshold = std::max(m_vadThreshold, m_noiseFloor * 2.5);
-    // const bool voice = rms > threshold;
 
-    // // Log mỗi giây để thấy mic đang ở mức nào
-    // if (m_state == Listening && (++m_dbgFrames % 50) == 0)
-    //     qInfo().nospace() << "[AI] rms=" << rms << " thr=" << threshold
-    //                       << " floor=" << m_noiseFloor;
-
-    // if (m_state == Listening) {
-    //     m_preroll.append(frame);
-    //     if (m_preroll.size() > kPrerollFrames)
-    //         m_preroll.removeFirst();
-
-    //     if (voice) {
-    //         if (++m_voiceRun >= kStartFrames)
-    //             beginUtterance();
-    //     } else {
-    //         m_voiceRun = 0;
-    //         // Chỉ học nhiễu từ frame chắc chắn là nền, học chậm, có trần
-    //         m_noiseFloor = std::min<qreal>(0.01, 0.995 * m_noiseFloor + 0.005 * rms);
-    //     }
-    //     return;
-    // }
-    qreal threshold = std::max(m_vadThreshold, m_noiseFloor * 2.2);
+    qreal startThr = std::max(m_vadThreshold, m_noiseFloor * 2.5);
+    qreal stopThr  = std::max(m_vadThreshold * 0.7, m_noiseFloor * 1.8);
     if (m_musicPlaying) {
         // Chỉ học mức nhạc ở trạng thái Listening (khi Recording thì đóng băng)
         if (m_state == Listening)
             m_musicFloor = (m_musicFloor == 0.0) ? rms : 0.98 * m_musicFloor + 0.02 * rms;
-        threshold = std::max(threshold, m_musicFloor * kMusicVoiceRatio);
+        const qreal musicThr = m_musicFloor * kMusicVoiceRatio;
+        startThr = std::max(startThr, musicThr);
+        stopThr  = std::max(stopThr, musicThr);
     }
-    const bool voice = rms > threshold;
 
     // Log mỗi giây để thấy mic đang ở mức nào
     if (m_state == Listening && (++m_dbgFrames % 50) == 0)
-        qInfo().nospace() << "[AI] rms=" << rms << " thr=" << threshold
+        qInfo().nospace() << "[AI] rms=" << rms << " thr=" << startThr
                           << " floor=" << m_noiseFloor << " music=" << m_musicFloor;
 
     if (m_state == Listening) {
         m_preroll.append(frame);
         if (m_preroll.size() > kPrerollFrames)
             m_preroll.removeFirst();
+
+        // 300 ms đầu khi mới bật mic: đo thẳng nhiễu nền để tránh kẹt VAD
+        if (m_calibFrames > 0) {
+            const qreal clamped = std::min<qreal>(0.05, rms);
+            m_noiseFloor = (m_calibFrames == kCalibFrames)
+                               ? clamped
+                               : (0.85 * m_noiseFloor + 0.15 * clamped);
+            --m_calibFrames;
+            m_voiceRun = 0;
+            return;
+        }
 
         if (m_musicWarmup > 0) {          // nhạc vừa bắt đầu: chưa tin được ngưỡng
             --m_musicWarmup;
@@ -428,12 +424,12 @@ void AIAssistantController::processFrame(const QByteArray &frame)
         }
 
         const int need = m_musicPlaying ? kMusicStartFrames : kStartFrames;
-        if (voice) {
+        if (rms > startThr) {
             if (++m_voiceRun >= need)
                 beginUtterance();
         } else {
             m_voiceRun = 0;
-            m_noiseFloor = std::min<qreal>(0.025, 0.995 * m_noiseFloor + 0.005 * rms);
+            m_noiseFloor = std::min<qreal>(0.05, 0.96 * m_noiseFloor + 0.04 * rms);
         }
         return;
     }
@@ -441,15 +437,19 @@ void AIAssistantController::processFrame(const QByteArray &frame)
     // Recording
     m_client->sendAudio(frame);
     ++m_utterFrames;
+    m_recMinRms = std::min(m_recMinRms, rms);
 
-    if (voice) {
+    if (rms > stopThr) {
         m_hangover = kHangoverFrames;
     } else if (--m_hangover <= 0) {
         endUtterance();
         return;
     }
-    if (m_utterFrames >= kMaxUtterFrames)
+    if (m_utterFrames >= kMaxUtterFrames) {
+        // Nếu chạm trần 15 s (nhiễu nền tăng đột ngột), nâng noiseFloor để tự phục hồi
+        m_noiseFloor = std::min<qreal>(0.05, std::max(m_noiseFloor, m_recMinRms));
         endUtterance();
+    }
 }
 
 void AIAssistantController::beginUtterance()
@@ -457,6 +457,7 @@ void AIAssistantController::beginUtterance()
     setState(Recording);
     m_hangover    = kHangoverFrames;
     m_utterFrames = 0;
+    m_recMinRms   = 1.0;
     // Gửi preroll (đã gồm các frame vừa phát hiện giọng) để không mất âm đầu
     for (const QByteArray &f : std::as_const(m_preroll)) {
         m_client->sendAudio(f);
@@ -471,7 +472,8 @@ void AIAssistantController::endUtterance()
     qInfo() << "[AI] Utterance end," << m_utterFrames * kFrameMs << "ms";
     m_voiceRun = m_hangover = m_utterFrames = 0;
     m_preroll.clear();
-    // Ngừng gửi → sau 0.8 s server tự flush và xử lý
+    // Báo server chốt câu ngay (không phải chờ thêm SILENCE_TIMEOUT_S = 0.8 s)
+    m_client->sendJson({{QStringLiteral("type"), QStringLiteral("utterance_end")}});
     setState(Thinking);
     m_thinkingTimer.start();
 }
@@ -602,15 +604,41 @@ void AIAssistantController::onTailFinished()
     updateIdleState();
     flushMusicCommands();      // AI nói xong rồi mới bật/chuyển nhạc
 }
-QByteArray AIAssistantController::applyGain(QByteArray frame) const
+QByteArray AIAssistantController::preprocessFrame(QByteArray frame)
 {
-    if (qFuzzyCompare(m_inputGain, 1.0))
-        return frame;
+    // 2nd-order Butterworth high-pass @ 200 Hz, fs = 16000 Hz, Q = 1/sqrt(2)
+    // Loại bỏ nhiễu rền tần số thấp (~11 Hz / 50 Hz) của USB mic trước khi nhân gain
+    struct HpCoeffs {
+        double b0, b1, b2, a1, a2;
+        HpCoeffs() {
+            constexpr double kPi = 3.14159265358979323846;
+            const double w0    = 2.0 * kPi * 200.0 / double(kSampleRate);
+            const double cw    = std::cos(w0);
+            const double sw    = std::sin(w0);
+            const double alpha = sw / (2.0 * 0.7071067811865476);
+            const double a0    = 1.0 + alpha;
+            b0 =  (1.0 + cw) * 0.5 / a0;
+            b1 = -(1.0 + cw) / a0;
+            b2 =  (1.0 + cw) * 0.5 / a0;
+            a1 = (-2.0 * cw) / a0;
+            a2 =  (1.0 - alpha) / a0;
+        }
+    };
+    static const HpCoeffs c;
+
     auto *s = reinterpret_cast<int16_t *>(frame.data());
     const int n = frame.size() / 2;
+    const double gain = double(m_inputGain);
     for (int i = 0; i < n; ++i) {
-        const float v = float(s[i]) * float(m_inputGain);
-        s[i] = int16_t(std::clamp(v, -32768.0f, 32767.0f));   // chống méo do tràn
+        const double x = double(s[i]);
+        const double y = c.b0 * x + c.b1 * m_hpX1 + c.b2 * m_hpX2
+                         - c.a1 * m_hpY1 - c.a2 * m_hpY2;
+        m_hpX2 = m_hpX1;
+        m_hpX1 = x;
+        m_hpY2 = m_hpY1;
+        m_hpY1 = y;
+        const double v = y * gain;
+        s[i] = int16_t(std::clamp(v, -32768.0, 32767.0));
     }
     return frame;
 }
