@@ -76,6 +76,16 @@ int main(int argc, char *argv[])
     qmlRegisterUncreatableType<OtaUpdater>("ota", 1, 0, "OtaUpdater", "enum only");
     engine.rootContext()->setContextProperty("ota", &ota);
 
+#if defined(Q_PROCESSOR_ARM)
+    const bool defaultFullscreen = true;
+#else
+    const bool defaultFullscreen = false;
+#endif
+    const bool isFullscreen = qEnvironmentVariableIsSet("IVI_FULLSCREEN")
+                                  ? (qEnvironmentVariableIntValue("IVI_FULLSCREEN") != 0)
+                                  : defaultFullscreen;
+    engine.rootContext()->setContextProperty("isFullscreen", isFullscreen);
+
     engine.load(QUrl(QStringLiteral("qrc:/main.qml")));
     if (engine.rootObjects().isEmpty())
         return -1;

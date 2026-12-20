@@ -8,13 +8,11 @@ import theme 1.0
 Window {
     id: mainRoot
     visible: true
-    visibility: Window.FullScreen
+    visibility: isFullscreen ? Window.FullScreen : Window.Windowed
     MusicVoiceBridge {
         id: musicVoice
         assistant: aiAssistant      // context property bạn đã setContextProperty trong main.cpp
     }
-
-
 
     // ── State ─────────────────────────────────────────────
     property bool showSplash:    true
@@ -170,6 +168,18 @@ Window {
                  && mainRoot.currentPage === "navigation"
     }
 
+
+    // Vuốt từ mép trên xuống để thu nhỏ về Desktop hoặc thoát app
+    TopExitBar {
+        id: topExitBar
+        targetWindow: mainRoot
+    }
+
+    // Phím tắt thoát nhanh khi có gắn bàn phím (Ctrl+Q / Alt+F4)
+    Shortcut {
+        sequences: ["Ctrl+Q", "Alt+F4"]
+        onActivated: Qt.quit()
+    }
 
     Rectangle {
         id: brightnessOverlay

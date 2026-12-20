@@ -30,6 +30,7 @@
             <file>components/MusicVoiceBridge.qml</file>
             <file>components/OtaDialog.qml</file>
              <file>components/OverspeedAlert.qml</file>
+            <file>components/TopExitBar.qml</file>
 
             <file>animations/SplashScreen.qml</file>
 
