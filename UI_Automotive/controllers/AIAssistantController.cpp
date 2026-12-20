@@ -706,6 +706,16 @@ void AIAssistantController::onControlMessage(const QJsonObject &o)
     }
 }
 
+void AIAssistantController::setLanguageManager(LanguageManager *lm)
+{
+    m_client->setLanguageManager(lm);
+}
+
+void AIAssistantController::setThemeManager(ThemeManager *tm)
+{
+    m_client->setThemeManager(tm);
+}
+
 void AIAssistantController::sendAlert(const QString &kind, int value, const QString &lang)
 {
     m_client->sendAlert(kind, value, lang);

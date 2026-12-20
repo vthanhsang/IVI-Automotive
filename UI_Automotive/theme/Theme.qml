@@ -4,12 +4,8 @@ import QtQuick
 QtObject {
     id: theme
 
-       // THEME MODE
-        property string mode: "dark"
-
-        Component.onCompleted: {
-            mode = themeManager.mode
-        }
+       // THEME MODE (reactive theo themeManager để voice command cập nhật live)
+        readonly property string mode: themeManager.mode
 
         function setMode(newMode) {
             if (newMode !== "dark" &&
@@ -19,7 +15,6 @@ QtObject {
             }
 
             themeManager.setMode(newMode)
-            mode = themeManager.mode
         }
 
 

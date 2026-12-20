@@ -28,13 +28,15 @@ int main(int argc, char *argv[])
 
     ServerConfig &serverConfig = ServerConfig::instance();
 
+    LanguageManager languageManager;
+    ThemeManager themeManager;
+
     AIAssistantController aiAssistant;
     aiAssistant.setNavigationState(&navigationState);                 // ← nối AI ↔ navigation
     aiAssistant.setServerConfig(&serverConfig);
+    aiAssistant.setLanguageManager(&languageManager);
+    aiAssistant.setThemeManager(&themeManager);
     aiAssistant.connectToServer();
-
-    LanguageManager languageManager;
-    ThemeManager themeManager;
 
     CanManager canManager;
     VehicleController vehicleController(&canManager);
@@ -67,6 +69,8 @@ int main(int argc, char *argv[])
 
     engine.rootContext()->setContextProperty("languageManager", &languageManager);
     engine.rootContext()->setContextProperty("themeManager", &themeManager);
+    QObject::connect(&languageManager, &LanguageManager::languageChanged,
+                     &engine, &QQmlApplicationEngine::retranslate);
 
     qmlRegisterType<PhotonGeocoder>("IVI.Services", 1, 0, "PhotonGeocoder");
 

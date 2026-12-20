@@ -18,6 +18,8 @@ class QAudioSink;
 class QIODevice;
 class NavigationState;
 class ServerConfig;
+class LanguageManager;
+class ThemeManager;
 class AIAssistantController : public QObject
 {
     Q_OBJECT
@@ -57,6 +59,8 @@ public:
     QUrl    serverUrl() const;
     void    setServerUrl(const QUrl &url);
     void    setServerConfig(ServerConfig *config);
+    void    setLanguageManager(LanguageManager *lm);
+    void    setThemeManager(ThemeManager *tm);
     void setNavigationState(NavigationState *nav);
     void sendAlert(const QString &kind, int value, const QString &lang);
 

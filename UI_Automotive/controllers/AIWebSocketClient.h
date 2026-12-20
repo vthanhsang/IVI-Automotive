@@ -9,6 +9,8 @@
 #include <QJsonObject>
 
 class VehicleController;
+class LanguageManager;
+class ThemeManager;
 
 // Lớp bọc QWebSocket: auto-reconnect, parse protocol của server /ws/audio.
 class AIWebSocketClient : public QObject
@@ -26,6 +28,8 @@ public:
 
     // Nối VehicleController để điều khiển đèn qua CAN theo lệnh giọng nói
     void setVehicle(VehicleController *v);
+    void setLanguageManager(LanguageManager *lm);
+    void setThemeManager(ThemeManager *tm);
     void sendAlert(const QString &kind, int value, const QString &lang);
 
 public slots:
@@ -55,8 +59,10 @@ private:
     void scheduleReconnect();
     void sendVehicleState();
     void sendDoorState();
+    void sendUiState();
     void handleDoorCommand(const QJsonObject &obj);
     void handleVehicleCommand(const QJsonObject &obj);
+    void handleUiCommand(const QJsonObject &obj);
 
     QWebSocket m_socket;
     QUrl       m_url;
@@ -68,6 +74,8 @@ private:
     int        m_backoffStep        = 0;
 
     QPointer<VehicleController> m_vehicle;
+    QPointer<LanguageManager>   m_language;
+    QPointer<ThemeManager>      m_theme;
     bool       m_lastLed       = false;
     bool       m_lastOnline    = false;
 

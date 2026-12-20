@@ -1,9 +1,12 @@
 #include "AIWebSocketClient.h"
 #include "VehicleController.h"
+#include "../languages/LanguageManager.h"
+#include "../theme/ThemeManager.h"
 
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QDebug>
+#include <QTime>
 #include <algorithm>
 #include <array>
 
@@ -98,6 +101,114 @@ void AIWebSocketClient::sendDoorState()
         {QStringLiteral("type"),   QStringLiteral("door_state")},
         {QStringLiteral("open"),   m_lastDoorOpen},
         {QStringLiteral("online"), m_lastBodyOnline},
+        });
+}
+
+// ── UI (đổi ngôn ngữ vi/en + giao diện dark/light/auto) ───────────
+void AIWebSocketClient::setLanguageManager(LanguageManager *lm)
+{
+    if (m_language == lm)
+        return;
+    if (m_language)
+        m_language->disconnect(this);
+
+    m_language = lm;
+    if (!m_language)
+        return;
+
+    connect(m_language, &LanguageManager::languageChanged, this, [this] {
+        sendUiState();
+    });
+    if (m_connected)
+        sendUiState();
+}
+
+void AIWebSocketClient::setThemeManager(ThemeManager *tm)
+{
+    if (m_theme == tm)
+        return;
+    if (m_theme)
+        m_theme->disconnect(this);
+
+    m_theme = tm;
+    if (!m_theme)
+        return;
+
+    connect(m_theme, &ThemeManager::modeChanged, this, [this] {
+        sendUiState();
+    });
+    if (m_connected)
+        sendUiState();
+}
+
+void AIWebSocketClient::sendUiState()
+{
+    if (!m_language && !m_theme)
+        return;
+    QJsonObject obj{
+        {QStringLiteral("type"), QStringLiteral("ui_state")},
+    };
+    if (m_language)
+        obj.insert(QStringLiteral("language"), m_language->currentLanguage());
+    if (m_theme)
+        obj.insert(QStringLiteral("theme"), m_theme->mode());
+    sendJson(obj);
+}
+
+void AIWebSocketClient::handleUiCommand(const QJsonObject &obj)
+{
+    const QString setting = obj.value(QStringLiteral("setting")).toString();
+    const QString rawVal  = obj.value(QStringLiteral("value")).toString();
+
+    bool ok = false;
+    QString actualValue;
+
+    if (setting == QLatin1String("language") && m_language) {
+        QString target = rawVal;
+        if (target == QLatin1String("toggle"))
+            target = (m_language->currentLanguage() == QLatin1String("vi"))
+                         ? QStringLiteral("en")
+                         : QStringLiteral("vi");
+        if (target == QLatin1String("vi") || target == QLatin1String("en")) {
+            m_language->setLanguage(target);
+            actualValue = m_language->currentLanguage();
+            ok = true;
+        }
+    } else if (setting == QLatin1String("theme") && m_theme) {
+        QString target = rawVal;
+        if (target == QLatin1String("toggle")) {
+            const QString cur = m_theme->mode();
+            if (cur == QLatin1String("dark")) {
+                target = QStringLiteral("light");
+            } else if (cur == QLatin1String("light")) {
+                target = QStringLiteral("dark");
+            } else {
+                // Match Theme.qml: 18:00..05:59 is dark, 06:00..17:59 is light
+                const int hour = QTime::currentTime().hour();
+                const bool autoIsDark = (hour >= 18 || hour < 6);
+                target = autoIsDark ? QStringLiteral("light") : QStringLiteral("dark");
+            }
+        }
+        if (target == QLatin1String("dark")
+            || target == QLatin1String("light")
+            || target == QLatin1String("auto")) {
+            m_theme->setMode(target);
+            actualValue = m_theme->mode();
+            ok = true;
+        }
+    } else {
+        qWarning() << "[AI-WS] Bad ui_cmd:" << obj;
+    }
+
+    qInfo() << "[AI-WS] ui_cmd" << setting << rawVal << "->"
+            << (ok ? actualValue : QStringLiteral("FAIL"));
+
+    sendJson({
+        {QStringLiteral("type"),    QStringLiteral("ui_ack")},
+        {QStringLiteral("id"),      obj.value(QStringLiteral("id"))},
+        {QStringLiteral("ok"),      ok},
+        {QStringLiteral("setting"), setting},
+        {QStringLiteral("value"),   actualValue},
         });
 }
 
@@ -211,9 +322,10 @@ void AIWebSocketClient::onConnected()
     m_reconnectTimer.stop();
     emit connectedChanged(true);
 
-    // Session mới ở server chưa biết trạng thái đèn / cửa → báo ngay
+    // Session mới ở server chưa biết trạng thái đèn / cửa / UI → báo ngay
     sendVehicleState();
     sendDoorState();
+    sendUiState();
 }
 
 void AIWebSocketClient::onDisconnected()
@@ -282,6 +394,8 @@ void AIWebSocketClient::onTextMessage(const QString &message)
         handleVehicleCommand(obj);
     } else if (type == QLatin1String("door_cmd")) {
         handleDoorCommand(obj);
+    } else if (type == QLatin1String("ui_cmd")) {
+        handleUiCommand(obj);
     } else if (type.startsWith(QLatin1String("nav_"))) {
         emit controlMessage(obj);
     } else if (type == QLatin1String("stt_text")) {
