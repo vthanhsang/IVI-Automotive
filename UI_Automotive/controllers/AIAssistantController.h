@@ -156,7 +156,7 @@ private:
     int   m_calibFrames  = 0;
     qreal m_recMinRms    = 1.0;
 
-    // 2nd-order Butterworth 200 Hz high-pass filter state (cắt nhiễu nền tần số thấp của USB mic)
+    // 2nd-order Butterworth 80 Hz high-pass filter state (cắt nhiễu nền 11 Hz/50 Hz, giữ nguyên giọng nói)
     double m_hpX1 = 0.0;
     double m_hpX2 = 0.0;
     double m_hpY1 = 0.0;

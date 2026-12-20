@@ -606,13 +606,13 @@ void AIAssistantController::onTailFinished()
 }
 QByteArray AIAssistantController::preprocessFrame(QByteArray frame)
 {
-    // 2nd-order Butterworth high-pass @ 200 Hz, fs = 16000 Hz, Q = 1/sqrt(2)
-    // Loại bỏ nhiễu rền tần số thấp (~11 Hz / 50 Hz) của USB mic trước khi nhân gain
+    // 2nd-order Butterworth high-pass @ 80 Hz, fs = 16000 Hz, Q = 1/sqrt(2)
+    // Loại bỏ nhiễu rền tần số thấp (~11 Hz / 50 Hz) của USB mic mà vẫn giữ âm trầm giọng nói
     struct HpCoeffs {
         double b0, b1, b2, a1, a2;
         HpCoeffs() {
             constexpr double kPi = 3.14159265358979323846;
-            const double w0    = 2.0 * kPi * 200.0 / double(kSampleRate);
+            const double w0    = 2.0 * kPi * 80.0 / double(kSampleRate);
             const double cw    = std::cos(w0);
             const double sw    = std::sin(w0);
             const double alpha = sw / (2.0 * 0.7071067811865476);
