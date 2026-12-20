@@ -5,10 +5,6 @@ Item {
     visible: false
 
     property var assistant: null          // AIAssistantController
-    readonly property string baseUrl:
-        assistant ? String(assistant.serverUrl)
-                        .replace(/^ws/, "http").replace(/\/ws\/.*$/, "")
-                  : ""
 
     // Hạ nhạc khi bạn đang nói / AI đang trả lời
     readonly property real duckFactor: 0.15
@@ -37,14 +33,10 @@ Item {
     }
 
     function pushState() {
-        if (assistant)
-            assistant.setMusicPlaying(musicController.playing)
-        if (baseUrl === "")
+        if (!assistant)
             return
-        var xhr = new XMLHttpRequest()
-        xhr.open("POST", baseUrl + "/music/state")
-        xhr.setRequestHeader("Content-Type", "application/json")
-        xhr.send(JSON.stringify(snapshot()))
+        assistant.setMusicPlaying(musicController.playing)
+        assistant.pushMusicState(snapshot())
     }
 
     function execute(cmd) {
@@ -109,6 +101,11 @@ Item {
             var s = bridge.assistant.stateName
             bridge.duck(s === "recording" || s === "thinking" || s === "speaking")
         }
+    }
+
+    Connections {
+        target: serverConfig
+        function onServerUrlChanged() { debounce.restart() }
     }
 
     Component.onCompleted: pushState()

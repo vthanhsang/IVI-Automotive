@@ -21,7 +21,7 @@ public:
     QUrl url() const { return m_url; }
     bool isConnected() const { return m_connected; }
 
-    void setAutoReconnect(bool enable, int intervalMs = 3000);
+    void setAutoReconnect(bool enable);
     void sendJson(const QJsonObject &obj);
 
     // Nối VehicleController để điều khiển đèn qua CAN theo lệnh giọng nói
@@ -31,6 +31,7 @@ public:
 public slots:
     void open();
     void close();
+    void reconnectNow();
     void sendAudio(const QByteArray &pcmInt16);   // chỉ gửi binary
 
 signals:
@@ -60,10 +61,11 @@ private:
     QWebSocket m_socket;
     QUrl       m_url;
     QTimer     m_reconnectTimer;
-    bool       m_connected     = false;
-    bool       m_userClosed    = false;
-    bool       m_autoReconnect = true;
-    int        m_reconnectMs   = 3000;
+    bool       m_connected          = false;
+    bool       m_userClosed         = false;
+    bool       m_autoReconnect      = true;
+    bool       m_reopenOnDisconnect = false;
+    int        m_backoffStep        = 0;
 
     QPointer<VehicleController> m_vehicle;
     bool       m_lastLed       = false;

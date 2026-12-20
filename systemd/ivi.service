@@ -1,0 +1,26 @@
+# Sample systemd unit for IVI Automotive on Raspberry Pi 4
+# Cài đặt:
+#   sudo cp systemd/ivi.service /etc/systemd/system/ivi.service
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now ivi.service
+#
+# Có thể ghi đè biến môi trường trong /etc/ivi/env (không commit git):
+#   IVI_SERVER_URL=ws://sang-pc:8000
+#   IVI_MUSIC_DIR=/home/pi/IVI-Automotive/UI_Automotive/music
+
+[Unit]
+Description=IVI Automotive Qt/QML Application
+After=tailscaled.service network-online.target sound.target
+Wants=tailscaled.service network-online.target
+
+[Service]
+Type=simple
+User=pi
+Group=pi
+EnvironmentFile=-/etc/ivi/env
+ExecStart=/opt/UI_Automotive/bin/UI_Automotive
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

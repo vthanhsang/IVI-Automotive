@@ -28,6 +28,7 @@ SOURCES += \
     controllers/WeatherController.cpp \
     controllers/AIAssistantController.cpp \
     controllers/AIWebSocketClient.cpp \
+    controllers/ServerConfig.cpp \
     controllers/PhotonGeocoder.cpp \
     controllers/NavigationState.cpp \
     controllers/CanManager.cpp \
@@ -44,6 +45,7 @@ HEADERS += \
     controllers/WeatherController.h \
     controllers/AIAssistantController.h \
     controllers/AIWebSocketClient.h \
+    controllers/ServerConfig.h \
     controllers/PhotonGeocoder.h \
     controllers/NavigationState.h \
     controllers/CanManager.h \

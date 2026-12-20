@@ -4,6 +4,12 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QDebug>
+#include <algorithm>
+#include <array>
+
+namespace {
+constexpr std::array<int, 4> kReconnectBackoffMs = {1000, 2000, 5000, 10000};
+}
 
 AIWebSocketClient::AIWebSocketClient(QObject *parent)
     : QObject(parent)
@@ -23,10 +29,9 @@ AIWebSocketClient::AIWebSocketClient(QObject *parent)
     connect(&m_reconnectTimer, &QTimer::timeout, this, &AIWebSocketClient::open);
 }
 
-void AIWebSocketClient::setAutoReconnect(bool enable, int intervalMs)
+void AIWebSocketClient::setAutoReconnect(bool enable)
 {
     m_autoReconnect = enable;
-    m_reconnectMs   = intervalMs;
     if (!enable)
         m_reconnectTimer.stop();
 }
@@ -170,8 +175,23 @@ void AIWebSocketClient::open()
 void AIWebSocketClient::close()
 {
     m_userClosed = true;
+    m_reopenOnDisconnect = false;
     m_reconnectTimer.stop();
     m_socket.close();
+}
+
+void AIWebSocketClient::reconnectNow()
+{
+    m_userClosed = false;
+    m_backoffStep = 0;
+    m_reconnectTimer.stop();
+
+    if (m_socket.state() != QAbstractSocket::UnconnectedState) {
+        m_reopenOnDisconnect = true;
+        m_socket.abort();
+    } else {
+        open();
+    }
 }
 
 void AIWebSocketClient::sendAudio(const QByteArray &pcmInt16)
@@ -186,6 +206,8 @@ void AIWebSocketClient::onConnected()
 {
     qInfo() << "[AI-WS] Connected";
     m_connected = true;
+    m_backoffStep = 0;
+    m_reopenOnDisconnect = false;
     m_reconnectTimer.stop();
     emit connectedChanged(true);
 
@@ -201,12 +223,19 @@ void AIWebSocketClient::onDisconnected()
         m_connected = false;
         emit connectedChanged(false);
     }
+    if (m_reopenOnDisconnect) {
+        m_reopenOnDisconnect = false;
+        QTimer::singleShot(0, this, &AIWebSocketClient::open);
+        return;
+    }
     scheduleReconnect();
 }
 
 void AIWebSocketClient::onSocketError()
 {
     emit errorOccurred(m_socket.errorString());
+    if (m_reopenOnDisconnect || m_userClosed)
+        return;
     // Kết nối thất bại thì có thể không có tín hiệu disconnected
     if (m_socket.state() == QAbstractSocket::UnconnectedState) {
         if (m_connected) {
@@ -221,7 +250,12 @@ void AIWebSocketClient::scheduleReconnect()
 {
     if (m_userClosed || !m_autoReconnect || m_reconnectTimer.isActive())
         return;
-    m_reconnectTimer.start(m_reconnectMs);
+    const int idx = std::min(m_backoffStep, static_cast<int>(kReconnectBackoffMs.size()) - 1);
+    const int delayMs = kReconnectBackoffMs[static_cast<std::size_t>(idx)];
+    if (m_backoffStep < static_cast<int>(kReconnectBackoffMs.size()) - 1)
+        ++m_backoffStep;
+    qInfo() << "[AI-WS] Reconnecting in" << delayMs << "ms";
+    m_reconnectTimer.start(delayMs);
 }
 
 void AIWebSocketClient::onTextMessage(const QString &message)

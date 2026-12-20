@@ -10,9 +10,57 @@ Item {
     signal finished()
 
     // Danh sách services cần load
-    property var services: ["CAN Bus", "Bluetooth", "Audio", "AI Engine", "Navigation"]
+    property var services: ["CAN Bus", "Bluetooth", "Audio", "AI Engine", "Navigation", "NETWORK/SERVER"]
     property int currentService: 0
     property bool allDone: false
+    property bool serverCheckDone: false
+    property bool serverCheckOk: false
+    property bool carEntered: false
+    property bool exiting: false
+
+    function finishServerStep(ok) {
+        if (splash.serverCheckDone)
+            return
+        splash.serverCheckOk = ok
+        splash.serverCheckDone = true
+        bootTimeoutTimer.stop()
+        if (splash.currentService >= splash.services.length - 1) {
+            splash.currentService = splash.services.length
+            progressFill.width = 320
+            serviceTimer.stop()
+            splash.tryFinish()
+        }
+    }
+
+    function tryFinish() {
+        if (splash.exiting || !splash.carEntered || !splash.serverCheckDone)
+            return
+        if (splash.currentService < splash.services.length)
+            return
+        splash.exiting = true
+        carExitAnim.start()
+    }
+
+    Component.onCompleted: {
+        if (serverConfig.serverOnline) {
+            splash.serverCheckOk = true
+            splash.serverCheckDone = true
+        } else {
+            serverConfig.checkBootHealth(4000)
+            bootTimeoutTimer.start()
+        }
+    }
+
+    Connections {
+        target: serverConfig
+        function onBootHealthFinished(ok, latencyMs) {
+            splash.finishServerStep(ok)
+        }
+        function onServerOnlineChanged() {
+            if (serverConfig.serverOnline && !splash.serverCheckDone)
+                splash.finishServerStep(true)
+        }
+    }
 
     // ── BACKGROUND ────────────────────────────────────────
     Rectangle {
@@ -81,7 +129,7 @@ Item {
 
         // === DRIVE IN ===
         SequentialAnimation {
-            id: driveAnim
+            id: carEnterAnim
             running: false
 
             // 1. Xe chạy vào giữa màn hình
@@ -92,8 +140,21 @@ Item {
                 easing.type: Easing.OutCubic
             }
 
-            // 2. Dừng lại 2.5s (loading)
-            PauseAnimation { duration: 1000 }
+            // 2. Dừng chờ loading + NETWORK/SERVER check (tối đa 5s)
+            PauseAnimation { duration: 400 }
+
+            ScriptAction {
+                script: {
+                    splash.carEntered = true
+                    splash.tryFinish()
+                }
+            }
+        }
+
+        // === DRIVE OUT ===
+        SequentialAnimation {
+            id: carExitAnim
+            running: false
 
             // 3. Xe lao đi sang phải
             NumberAnimation {
@@ -400,7 +461,10 @@ Item {
                 Rectangle {
                     id: statusDot
                     width: 16; height: 16; radius: 8
-                    color: index < splash.currentService ? "#10b981"
+                    readonly property bool isServerItem: index === splash.services.length - 1
+                    readonly property bool serverOffline: isServerItem && index < splash.currentService && !splash.serverCheckOk
+                    color: serverOffline ? "#F59E0B"
+                         : index < splash.currentService ? "#10b981"
                          : index === splash.currentService ? "#00AFC0"
                          : "#1e2535"
                     border.color: index === splash.currentService ? "#00AFC0" : "transparent"
@@ -424,24 +488,32 @@ Item {
                 }
 
                 Text {
+                    readonly property bool isServerItem: index === splash.services.length - 1
+                    readonly property bool serverOffline: isServerItem && index < splash.currentService && !splash.serverCheckOk
                     text: modelData
-                    color: index < splash.currentService  ? "#10b981"
+                    color: serverOffline ? "#F59E0B"
+                         : index < splash.currentService  ? "#10b981"
                          : index === splash.currentService ? "#c8d0de"
                          : "#2e3a52"
                     font.pixelSize: 13
                     font.letterSpacing: 1
-                    width: 120
+                    width: 150
                 }
 
                 Text {
-                    text: index < splash.currentService  ? "Ready"
-                        : index === splash.currentService ? "Loading..."
+                    readonly property bool isServerItem: index === splash.services.length - 1
+                    readonly property bool serverOffline: isServerItem && index < splash.currentService && !splash.serverCheckOk
+                    text: serverOffline ? "Server offline"
+                        : isServerItem && index < splash.currentService ? "Online"
+                        : index < splash.currentService  ? "Ready"
+                        : index === splash.currentService ? (isServerItem ? "Checking..." : "Loading...")
                         : "Waiting"
-                    color: index < splash.currentService  ? "#10b981"
+                    color: serverOffline ? "#F59E0B"
+                         : index < splash.currentService  ? "#10b981"
                          : index === splash.currentService ? "#00AFC0"
                          : "#1e2a3a"
                     font.pixelSize: 11
-                    width: 70
+                    width: 100
                 }
             }
         }
@@ -501,20 +573,31 @@ Item {
         id: startTimer
         interval: 300; repeat: false; running: true
         onTriggered: {
-            driveAnim.start()
+            carEnterAnim.start()
             serviceTimer.start()
         }
     }
 
     Timer {
-        id: serviceTimer
-        interval: 500; repeat: true; running: false
+        id: bootTimeoutTimer
+        interval: 5000; repeat: false; running: false
         onTriggered: {
-            if (splash.currentService < splash.services.length) {
+            splash.finishServerStep(serverConfig.serverOnline)
+        }
+    }
+
+    Timer {
+        id: serviceTimer
+        interval: 380; repeat: true; running: false
+        onTriggered: {
+            if (splash.currentService < splash.services.length - 1) {
                 splash.currentService++
                 progressFill.width = (splash.currentService / splash.services.length) * 320
-            } else {
+            } else if (splash.currentService === splash.services.length - 1 && splash.serverCheckDone) {
+                splash.currentService = splash.services.length
+                progressFill.width = 320
                 serviceTimer.stop()
+                splash.tryFinish()
             }
         }
     }

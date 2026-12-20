@@ -8,6 +8,7 @@
 #include "controllers/MusicController.h"
 #include "controllers/WeatherController.h"
 #include "controllers/AIAssistantController.h"
+#include "controllers/ServerConfig.h"
 #include "controllers/PhotonGeocoder.h"
 #include "controllers/NavigationState.h"
 #include "controllers/CanManager.h"
@@ -25,9 +26,11 @@ int main(int argc, char *argv[])
 
 
 
+    ServerConfig &serverConfig = ServerConfig::instance();
+
     AIAssistantController aiAssistant;
     aiAssistant.setNavigationState(&navigationState);                 // ← nối AI ↔ navigation
-    aiAssistant.setServerUrl(QUrl("ws://192.168.1.212:8000/ws/audio")); // IP máy chạy server
+    aiAssistant.setServerConfig(&serverConfig);
     aiAssistant.connectToServer();
 
     LanguageManager languageManager;
@@ -47,6 +50,7 @@ int main(int argc, char *argv[])
     OtaUpdater ota;
     QQmlApplicationEngine engine;
 
+    engine.rootContext()->setContextProperty("serverConfig", &serverConfig);
     engine.rootContext()->setContextProperty("aiAssistant", &aiAssistant);
     engine.rootContext()->setContextProperty("vehicleController", &vehicleController);
     engine.rootContext()->setContextProperty("navigationState", &navigationState);   // đăng ký 1 lần

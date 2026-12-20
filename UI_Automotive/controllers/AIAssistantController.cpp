@@ -1,11 +1,15 @@
 #include "AIAssistantController.h"
 #include "AIWebSocketClient.h"
+#include "ServerConfig.h"
 
 #include <QAudioSink>
 #include <QAudioSource>
 #include <QMediaDevices>
 #include <QAudioDevice>
 #include <QDebug>
+#include <QJsonDocument>
+#include <QNetworkReply>
+#include <QNetworkRequest>
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -35,8 +39,6 @@ AIAssistantController::AIAssistantController(QObject *parent)
     m_format.setSampleRate(kSampleRate);
     m_format.setChannelCount(1);
     m_format.setSampleFormat(QAudioFormat::Int16);
-
-    m_client->setUrl(QUrl(QStringLiteral("ws://127.0.0.1:8000/ws/audio")));
 
     connect(m_client, &AIWebSocketClient::connectedChanged,
             this, &AIAssistantController::onClientConnectedChanged);
@@ -97,6 +99,46 @@ void AIAssistantController::setServerUrl(const QUrl &url)
         return;
     m_client->setUrl(url);
     emit serverUrlChanged();
+}
+
+void AIAssistantController::setServerConfig(ServerConfig *config)
+{
+    if (m_config == config)
+        return;
+    if (m_config)
+        disconnect(m_config, nullptr, this, nullptr);
+
+    m_config = config;
+    if (!m_config)
+        return;
+
+    m_client->setUrl(m_config->wsAudioUrl());
+    emit serverUrlChanged();
+
+    connect(m_config, &ServerConfig::serverUrlChanged, this, [this] {
+        const QUrl url = m_config->wsAudioUrl();
+        qInfo() << "[AI] Server URL changed ->" << url;
+        m_client->setUrl(url);
+        emit serverUrlChanged();
+        m_client->reconnectNow();
+    });
+}
+
+void AIAssistantController::pushMusicState(const QVariantMap &state)
+{
+    if (!m_config)
+        return;
+    const QString httpBase = m_config->httpBaseUrl();
+    if (httpBase.isEmpty())
+        return;
+
+    QNetworkRequest req(QUrl(httpBase + QStringLiteral("/music/state")));
+    req.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
+    req.setTransferTimeout(5000);
+
+    const QByteArray body = QJsonDocument::fromVariant(state).toJson(QJsonDocument::Compact);
+    QNetworkReply *reply = m_nam.post(req, body);
+    connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
 }
 
 void AIAssistantController::setState(State s)
@@ -198,6 +240,8 @@ void AIAssistantController::releaseToTalk()
 // ── Client events ─────────────────────────────────────────────────
 void AIAssistantController::onClientConnectedChanged(bool connected)
 {
+    if (m_config)
+        m_config->setWsConnected(connected);
     emit connectedChanged();
     if (connected) {
         setError(QString());

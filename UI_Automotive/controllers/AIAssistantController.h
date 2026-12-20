@@ -4,6 +4,7 @@
 #include <QByteArray>
 #include <QElapsedTimer>
 #include <QList>
+#include <QNetworkAccessManager>
 #include <QObject>
 #include <QTimer>
 #include <QUrl>
@@ -16,6 +17,7 @@ class QAudioSource;
 class QAudioSink;
 class QIODevice;
 class NavigationState;
+class ServerConfig;
 class AIAssistantController : public QObject
 {
     Q_OBJECT
@@ -54,8 +56,12 @@ public:
     qreal   level() const { return m_level; }
     QUrl    serverUrl() const;
     void    setServerUrl(const QUrl &url);
+    void    setServerConfig(ServerConfig *config);
     void setNavigationState(NavigationState *nav);
     void sendAlert(const QString &kind, int value, const QString &lang);
+
+    // Gửi trạng thái nhạc lên server qua C++ (tránh gọi mạng trực tiếp từ QML)
+    Q_INVOKABLE void pushMusicState(const QVariantMap &state);
 
     // Tinh chỉnh VAD (RMS chuẩn hoá 0..1)
     Q_INVOKABLE void setVadThreshold(qreal rms) { m_vadThreshold = rms; }
@@ -116,7 +122,9 @@ private:
     int   m_musicWarmup  = 0;       // số frame đầu chỉ học mức nhạc, chưa cho kích hoạt
 
     AIWebSocketClient *m_client = nullptr;
+    ServerConfig *m_config = nullptr;
     NavigationState *m_nav = nullptr;
+    QNetworkAccessManager m_nam;
     QVariantList m_pendingMusic;
 
     // State

@@ -252,6 +252,54 @@ Item {
         anchors.topMargin: 36
     }
 
+    // Trạng thái kết nối server (Tailscale)
+    Rectangle {
+        id: serverBadge
+        anchors.right: parent.right
+        anchors.rightMargin: 40
+        anchors.top: parent.top
+        anchors.topMargin: 106
+        height: 28
+        width: serverBadgeRow.width + 24
+        radius: 14
+        color: Theme.homePanelBackground
+        border.width: 1
+        border.color: Theme.homePanelBorder
+        opacity: 0.85
+
+        Row {
+            id: serverBadgeRow
+            anchors.centerIn: parent
+            spacing: 7
+
+            Rectangle {
+                width: 8
+                height: 8
+                radius: 4
+                anchors.verticalCenter: parent.verticalCenter
+                color: serverConfig.serverOnline ? home.colorGood : home.colorWarn
+            }
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                color: Theme.homeTextPrimary
+                font.pixelSize: 12
+                font.weight: Font.Medium
+                text: serverConfig.serverOnline ? qsTr("Server online") : qsTr("Server offline")
+            }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            enabled: !serverConfig.serverOnline
+            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onClicked: {
+                aiAssistant.connectToServer()
+                serverConfig.testConnection()
+            }
+        }
+    }
+
     //cardstatus
     Item {
         id: cardstatus

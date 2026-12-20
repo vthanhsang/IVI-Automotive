@@ -16,7 +16,7 @@ Item {
         }
     }
 
-    property string signal_status: "#10B981"
+    property string signal_status: serverConfig.serverOnline ? "#10B981" : "#F59E0B"
 
     signal diagnosticRequested
     property int clickCount: 0
@@ -210,15 +210,25 @@ Item {
     }
 
     // =========================================================
+    // CONTENT WRAPPER (trượt lên khi bàn phím ảo đang mở)
+    // =========================================================
+    Item {
+        id: settingsContent
+        width: parent.width
+        height: parent.height
+        y: serverInput.activeFocus ? -220 : 0
+        Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+
+    // =========================================================
     // HEADER TITLE
     // =========================================================
     Item {
         id: title
         width: 808
-        height: 55
+        height: 52
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
-        anchors.topMargin: 40
+        anchors.topMargin: 20
 
         Item {
             id: texttitle
@@ -289,7 +299,9 @@ Item {
                     id: textstatus
                     text: {
                         languageRevision
-                        return qsTr("System Online")
+                        return serverConfig.serverOnline
+                               ? qsTr("Server Online")
+                               : qsTr("Server Offline")
                     }
                     anchors.verticalCenter: parent.verticalCenter
                     color: Theme.mpTextPrimary
@@ -309,7 +321,7 @@ Item {
         height: 386
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: title.bottom
-        anchors.topMargin: 40
+        anchors.topMargin: 16
 
         Row {
             anchors.fill: parent
@@ -801,5 +813,201 @@ Item {
                 }
             }
         }
+    }
+
+    // =========================================================
+    // SERVER ADDRESS CARD (Tailscale / manual override)
+    // =========================================================
+    Item {
+        id: serverCard
+        width: 808
+        height: 92
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: gridsetting.bottom
+        anchors.topMargin: 16
+
+        GlassCard { anchors.fill: parent }
+
+        CardTitle {
+            id: serverCardTitle
+            anchors.left: parent.left
+            anchors.leftMargin: 20
+            anchors.top: parent.top
+            anchors.topMargin: 14
+            text: {
+                languageRevision
+                return qsTr("Server Address")
+            }
+        }
+
+        Row {
+            anchors.right: parent.right
+            anchors.rightMargin: 20
+            anchors.verticalCenter: serverCardTitle.verticalCenter
+            spacing: 8
+
+            Rectangle {
+                width: 8
+                height: 8
+                radius: 4
+                anchors.verticalCenter: parent.verticalCenter
+                color: serverConfig.testing
+                       ? "#00AFC0"
+                       : serverConfig.testStatus === "ok"
+                         ? "#10B981"
+                         : serverConfig.testStatus === "fail"
+                           ? "#EF4444"
+                           : serverConfig.serverOnline
+                             ? "#10B981"
+                             : "#F59E0B"
+            }
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                font.pixelSize: 12
+                font.weight: Font.Medium
+                color: serverConfig.testing
+                       ? "#00AFC0"
+                       : serverConfig.testStatus === "ok"
+                         ? "#10B981"
+                         : serverConfig.testStatus === "fail"
+                           ? "#EF4444"
+                           : Theme.mpTextSecondary
+                text: {
+                    var suffix = serverConfig.envOverridden ? " (ENV)" : ""
+                    if (serverConfig.testing)
+                        return qsTr("Testing...") + suffix
+                    if (serverConfig.testStatus === "ok")
+                        return qsTr("OK (%1 ms)").arg(serverConfig.testLatencyMs) + suffix
+                    if (serverConfig.testStatus === "fail")
+                        return qsTr("Fail: %1").arg(serverConfig.testMessage) + suffix
+                    var base = serverConfig.serverOnline ? qsTr("Connected") : qsTr("Offline")
+                    if (serverConfig.saveWarning !== "")
+                        base += " • " + serverConfig.saveWarning
+                    return base + suffix
+                }
+            }
+        }
+
+        Row {
+            anchors.left: parent.left
+            anchors.leftMargin: 20
+            anchors.right: parent.right
+            anchors.rightMargin: 20
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 14
+            height: 36
+            spacing: 12
+
+            Rectangle {
+                id: serverInputBox
+                width: 470
+                height: 36
+                radius: 10
+                color: Theme.mpGlassFill
+                border.width: serverInput.activeFocus ? 2 : 1
+                border.color: serverInput.activeFocus ? Theme.mpAccent : Theme.mpGlassStroke
+
+                TextInput {
+                    id: serverInput
+                    anchors.fill: parent
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
+                    verticalAlignment: TextInput.AlignVCenter
+                    color: Theme.mpTextPrimary
+                    font.pixelSize: 13
+                    selectByMouse: true
+                    clip: true
+                    text: serverConfig.serverUrl
+
+                    onAccepted: {
+                        serverConfig.setServerUrl(serverInput.text)
+                        serverInput.focus = false
+                    }
+                }
+
+                Text {
+                    anchors.left: parent.left
+                    anchors.leftMargin: 12
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "ws://sang-pc:8000"
+                    color: Theme.mpTextSecondary
+                    opacity: 0.55
+                    font.pixelSize: 13
+                    visible: serverInput.text.length === 0 && !serverInput.activeFocus
+                }
+
+                Connections {
+                    target: serverConfig
+                    function onServerUrlChanged() {
+                        serverInput.text = serverConfig.serverUrl
+                    }
+                }
+            }
+
+            QuickButton {
+                width: 112
+                height: 36
+                text: {
+                    languageRevision
+                    return qsTr("Save")
+                }
+                onClicked: {
+                    serverInput.focus = false
+                    serverConfig.setServerUrl(serverInput.text)
+                }
+            }
+
+            Item {
+                id: testBtn
+                width: 162
+                height: 36
+                opacity: serverConfig.testing ? 0.6 : 1.0
+                scale: testMouse.pressed ? 0.96 : 1.0
+                Behavior on scale { NumberAnimation { duration: 90 } }
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: 8
+                    border.width: 1
+                    border.color: Qt.rgba(1, 1, 1, 0.25)
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: "#4FA3FF" }
+                        GradientStop { position: 1.0; color: "#1F63E8" }
+                    }
+                }
+
+                Text {
+                    anchors.centerIn: parent
+                    text: {
+                        languageRevision
+                        return serverConfig.testing
+                               ? qsTr("Testing...")
+                               : qsTr("Test Connection")
+                    }
+                    color: "#FFFFFF"
+                    font.pixelSize: 12
+                    font.weight: Font.Medium
+                }
+
+                MouseArea {
+                    id: testMouse
+                    anchors.fill: parent
+                    enabled: !serverConfig.testing
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        serverInput.focus = false
+                        serverConfig.testConnection(serverInput.text)
+                    }
+                }
+            }
+        }
+    }
+    } // end settingsContent
+
+    Keyboard {
+        id: serverKeyboard
+        targetInput: serverInput
+        telex: false
     }
 }
