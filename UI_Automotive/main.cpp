@@ -1,6 +1,10 @@
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QDebug>
+#include <QLocalServer>
+#include <QLocalSocket>
+#include <QThread>
 #include "languages/LanguageManager.h"
 #include "theme/ThemeManager.h"
 // #include "display/DisplayController.h"
@@ -20,6 +24,48 @@ int main(int argc, char *argv[])
     QCoreApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
 
     QGuiApplication app(argc, argv);
+
+    // Đảm bảo chỉ có MỘT tiến trình UI_Automotive chạy cùng lúc
+    // (tránh phát nhạc chồng / giành mic / giành WebSocket khi mở đè bản cũ).
+    const QString kInstanceServerName = QStringLiteral("ivi_automotive_single_instance");
+    {
+        QLocalSocket probe;
+        probe.connectToServer(kInstanceServerName);
+        if (probe.waitForConnected(250)) {
+            qInfo() << "[APP] Existing instance detected, requesting it to quit...";
+            probe.write("quit\n");
+            probe.flush();
+            probe.waitForBytesWritten(250);
+            probe.disconnectFromServer();
+
+            for (int i = 0; i < 15; ++i) {
+                QThread::msleep(100);
+                QLocalSocket check;
+                check.connectToServer(kInstanceServerName);
+                if (!check.waitForConnected(100))
+                    break;
+                check.disconnectFromServer();
+            }
+        }
+    }
+    QLocalServer::removeServer(kInstanceServerName);
+    QLocalServer instanceServer;
+    if (!instanceServer.listen(kInstanceServerName)) {
+        qWarning() << "[APP] Failed to start single-instance server:"
+                   << instanceServer.errorString();
+    }
+    QObject::connect(&instanceServer, &QLocalServer::newConnection, &app, [&instanceServer] {
+        while (QLocalSocket *sock = instanceServer.nextPendingConnection()) {
+            QObject::connect(sock, &QLocalSocket::readyRead, sock, [sock] {
+                const QByteArray msg = sock->readAll();
+                if (msg.contains("quit")) {
+                    qInfo() << "[APP] Replaced by a newer instance, exiting";
+                    QCoreApplication::quit();
+                }
+            });
+            QObject::connect(sock, &QLocalSocket::disconnected, sock, &QObject::deleteLater);
+        }
+    });
 
     // navigation guidance (NavigationPage ghi, HomePage đọc, AI điều khiển bằng giọng nói)
     NavigationState navigationState;
@@ -89,6 +135,13 @@ int main(int argc, char *argv[])
                                   ? (qEnvironmentVariableIntValue("IVI_FULLSCREEN") != 0)
                                   : defaultFullscreen;
     engine.rootContext()->setContextProperty("isFullscreen", isFullscreen);
+
+    QObject::connect(&app, &QCoreApplication::aboutToQuit, [&] {
+        musicController.stop();
+        aiAssistant.disconnectFromServer();
+        instanceServer.close();
+        QLocalServer::removeServer(kInstanceServerName);
+    });
 
     engine.load(QUrl(QStringLiteral("qrc:/main.qml")));
     if (engine.rootObjects().isEmpty())
