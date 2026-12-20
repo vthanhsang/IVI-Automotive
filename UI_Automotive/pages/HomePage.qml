@@ -180,7 +180,7 @@ Item {
                     )
                     font.bold: true
                     font.pixelSize: 48
-                    color: Theme.homeTextPrimary
+                    color: "#FFFFFF"
                     width: parent.width
                     height: 58
                 }
@@ -191,7 +191,7 @@ Item {
                         "dddd, MMMM d"
                     )
                 font.pixelSize: 14
-                color: Theme.homeTextSecondary
+                color: "#E2E8F0"
                 anchors.bottom: parent.bottom
                 width: time.width
             }
@@ -252,9 +252,10 @@ Item {
         anchors.topMargin: 36
     }
 
-    // Trạng thái kết nối server (Tailscale)
+    // Trạng thái kết nối server (chỉ hiện khi offline)
     Rectangle {
         id: serverBadge
+        visible: !serverConfig.serverOnline
         anchors.right: parent.right
         anchors.rightMargin: 40
         anchors.top: parent.top
@@ -277,7 +278,7 @@ Item {
                 height: 8
                 radius: 4
                 anchors.verticalCenter: parent.verticalCenter
-                color: serverConfig.serverOnline ? home.colorGood : home.colorWarn
+                color: home.colorWarn
             }
 
             Text {
@@ -285,7 +286,7 @@ Item {
                 color: Theme.homeTextPrimary
                 font.pixelSize: 12
                 font.weight: Font.Medium
-                text: serverConfig.serverOnline ? qsTr("Server online") : qsTr("Server offline")
+                text: qsTr("Server offline")
             }
         }
 
