@@ -23,6 +23,8 @@ int main(int argc, char *argv[])
     // navigation guidance (NavigationPage ghi, HomePage đọc, AI điều khiển bằng giọng nói)
     NavigationState navigationState;
 
+
+
     AIAssistantController aiAssistant;
     aiAssistant.setNavigationState(&navigationState);                 // ← nối AI ↔ navigation
     aiAssistant.setServerUrl(QUrl("ws://192.168.1.212:8000/ws/audio")); // IP máy chạy server
