@@ -2,8 +2,10 @@
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QDebug>
+#include <QDir>
 #include <QLocalServer>
 #include <QLocalSocket>
+#include <QStandardPaths>
 #include <QThread>
 #include "languages/LanguageManager.h"
 #include "theme/ThemeManager.h"
@@ -142,6 +144,12 @@ int main(int argc, char *argv[])
         instanceServer.close();
         QLocalServer::removeServer(kInstanceServerName);
     });
+
+    const QString osmCacheDir =
+        QStandardPaths::writableLocation(QStandardPaths::CacheLocation)
+        + QStringLiteral("/osm_tiles");
+    QDir().mkpath(osmCacheDir);
+    engine.rootContext()->setContextProperty("osmCacheDir", osmCacheDir);
 
     engine.load(QUrl(QStringLiteral("qrc:/main.qml")));
     if (engine.rootObjects().isEmpty())

@@ -668,4 +668,131 @@
         <translation type="unfinished">Cài đặt</translation>
     </message>
 </context>
+<context>
+    <name>NavigationPage</name>
+    <message>
+        <source>No results found</source>
+        <translation>Không tìm thấy kết quả</translation>
+    </message>
+    <message>
+        <source>Route error: %1</source>
+        <translation>Lỗi tìm đường: %1</translation>
+    </message>
+    <message>
+        <source>Search destination...</source>
+        <translation>Tìm điểm đến...</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>Tìm</translation>
+    </message>
+    <message>
+        <source>Searching...</source>
+        <translation>Đang tìm kiếm...</translation>
+    </message>
+    <message>
+        <source>Calculating route...</source>
+        <translation>Đang tính đường đi...</translation>
+    </message>
+    <message>
+        <source>Selected location</source>
+        <translation>Vị trí đã chọn</translation>
+    </message>
+    <message>
+        <source>Go here</source>
+        <translation>Đi đến đây</translation>
+    </message>
+    <message>
+        <source>remaining</source>
+        <translation>còn lại</translation>
+    </message>
+    <message>
+        <source>distance</source>
+        <translation>quãng đường</translation>
+    </message>
+    <message>
+        <source>to arrive</source>
+        <translation>dự kiến</translation>
+    </message>
+    <message>
+        <source>est. time</source>
+        <translation>thời gian</translation>
+    </message>
+    <message>
+        <source>CAN · %1 km/h</source>
+        <translation>CAN · %1 km/h</translation>
+    </message>
+    <message>
+        <source>Stopped</source>
+        <translation>Đang dừng</translation>
+    </message>
+    <message>
+        <source>%1 km/h</source>
+        <translation>%1 km/h</translation>
+    </message>
+    <message>
+        <source>Stop navigation</source>
+        <translation>Dừng dẫn đường</translation>
+    </message>
+    <message>
+        <source>Start navigation</source>
+        <translation>Bắt đầu dẫn đường</translation>
+    </message>
+    <message>
+        <source>Location not found</source>
+        <translation>Không tìm thấy vị trí</translation>
+    </message>
+    <message>
+        <source>You have arrived</source>
+        <translation>Bạn đã đến nơi</translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <translation>%1 phút</translation>
+    </message>
+    <message>
+        <source>%1h %2m</source>
+        <translation>%1g %2p</translation>
+    </message>
+    <message>
+        <source>Go straight</source>
+        <translation>Đi thẳng</translation>
+    </message>
+    <message>
+        <source>Slight right</source>
+        <translation>Chếch phải</translation>
+    </message>
+    <message>
+        <source>Turn slightly right</source>
+        <translation>Rẽ nhẹ phải</translation>
+    </message>
+    <message>
+        <source>Turn right</source>
+        <translation>Rẽ phải</translation>
+    </message>
+    <message>
+        <source>Sharp right</source>
+        <translation>Rẽ gắt phải</translation>
+    </message>
+    <message>
+        <source>Make a U-turn</source>
+        <translation>Quay đầu xe</translation>
+    </message>
+    <message>
+        <source>Sharp left</source>
+        <translation>Rẽ gắt trái</translation>
+    </message>
+    <message>
+        <source>Turn left</source>
+        <translation>Rẽ trái</translation>
+    </message>
+    <message>
+        <source>Turn slightly left</source>
+        <translation>Rẽ nhẹ trái</translation>
+    </message>
+    <message>
+        <source>Slight left</source>
+        <translation>Chếch trái</translation>
+    </message>
+</context>
 </TS>

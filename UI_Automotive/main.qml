@@ -150,6 +150,23 @@ Window {
         }
     }
 
+    // ── Tự động mở tab Navigation khi có lệnh điều hướng bằng giọng nói ──
+    Connections {
+        target: typeof navigationState !== "undefined" ? navigationState : null
+
+        function onDestinationRequested() {
+            if (mainRoot.showSplash) {
+                mainRoot.showSplash = false
+                splashLoader.source = ""
+            }
+            mainRoot.diagnosticMode = false
+            mainRoot.currentPage = "navigation"
+            sideNavigation.currentPage = "navigation"
+            navLoader.active = true
+            pageLoader.source = ""
+        }
+    }
+
     // ── NavigationPage luôn sống (không bị hủy khi đổi page) ──
     Loader {
         id: navLoader

@@ -22,11 +22,12 @@ QString field(const QJsonObject &o, const char *key)
 
 PhotonGeocoder::PhotonGeocoder(QObject *parent)
     : QObject(parent)
-    // Thiết bị hiện không có SSL → mặc định HTTP. Đổi sang https qua QML (baseUrl)
-    // khi Qt TLS/OpenSSL đã hoạt động.
-    , m_baseUrl(QStringLiteral("http://photon.komoot.io"))
+    , m_baseUrl(QSslSocket::supportsSsl()
+                    ? QStringLiteral("https://photon.komoot.io")
+                    : QStringLiteral("http://photon.komoot.io"))
 {
-    qInfo() << "PhotonGeocoder: SSL supported =" << QSslSocket::supportsSsl();
+    qInfo() << "PhotonGeocoder: SSL supported =" << QSslSocket::supportsSsl()
+            << "| baseUrl =" << m_baseUrl;
 }
 
 void PhotonGeocoder::setBaseUrl(const QString &url)

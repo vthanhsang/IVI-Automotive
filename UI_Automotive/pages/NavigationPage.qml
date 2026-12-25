@@ -5,26 +5,72 @@ import QtPositioning
 import theme
 import IVI.Services 1.0          // PhotonGeocoder (registered in main.cpp)
 import "../components"
+
 Item {
     id: navPage
     anchors.fill: parent
 
+    // ── i18n reactivity ───────────────────────────────────
+    property int languageRevision: 0
+
+    Connections {
+        target: typeof languageManager !== "undefined" ? languageManager : null
+
+        function onLanguageChanged() {
+            navPage.languageRevision++
+            navPage.refreshLocalizedStrings()
+        }
+    }
+
+    // ── Theme tokens (reactive theo Light/Dark) ───────────
+    readonly property color surfaceSolid:  Theme.isDark ? "#0C101B" : "#FFFFFF"
+    readonly property color surfaceGlass:  Theme.isDark ? "#D90C101B" : "#EBFFFFFF"
+    readonly property color surfaceBanner: Theme.isDark ? "#CC0C101B" : "#F0FFFFFF"
+    readonly property color surfaceSubtle: Theme.isDark ? "#1A2236" : "#EFF2F7"
+    readonly property color surfaceHover:  Theme.isDark ? "#1F2940" : "#E5ECF6"
+    readonly property color borderColor:   Theme.isDark ? "#232D42" : "#D1D5DB"
+    readonly property color dividerColor:  Theme.isDark ? "#1C2436" : "#E5E7EB"
+    readonly property color textPrimary:   Theme.isDark ? "#F3F4F6" : "#111827"
+    readonly property color textSecondary: Theme.isDark ? "#9CA3AF" : "#4B5563"
+    readonly property color textMuted:     "#6B7280"
+    readonly property color accentColor:   Theme.mpAccent
+    readonly property color iconBgColor:   Theme.isDark ? "#262F80ED" : "#1A2F80ED"
+
+    // ── Voice navigation state ────────────────────────────
     property var  voiceQueries: []
     property int  voiceIdx: 0
     property bool voiceSearching: false
     property bool voiceNearest: false
 
+    // ── Map & zoom state ──────────────────────────────────
+    readonly property real minZoom: 3
+    readonly property real maxZoom: 19
+    property bool followVehicle: true
+    property bool zoomAnimating: true
+    property var  pendingTapCoord: QtPositioning.coordinate(0, 0)
+    property real zoomRepeatDelta: 0
+    property bool zoomHeld: false
 
-    // ── Properties ────────────────────────────────────────
-    property var currentPos: QtPositioning.coordinate(16.02792, 108.2382) // Đà Nẵng
-    property var destPos: QtPositioning.coordinate(0, 0)
+    // ── Route & position state ────────────────────────────
+    property var  currentPos: QtPositioning.coordinate(16.02792, 108.2382) // Đà Nẵng
+    property var  destPos: QtPositioning.coordinate(0, 0)
     property bool hasRoute: false
     property bool hasDest: false        // đã chọn điểm đến → hiện marker (kể cả khi route chưa tính xong)
     property bool isNavigating: false
-    property real mockT: 0
     property string distanceText: ""
     property string timeText: ""
     property string destName: ""
+
+    // ── CAN / demo speed-driven navigation ────────────────
+    property real traveledDist: 0
+    property real lastDriveMs: 0
+    readonly property bool canOnline: (typeof vehicleController !== "undefined") && vehicleController.online
+    readonly property int  liveSpeedKmh: canOnline ? Math.max(0, vehicleController.speed) : 0
+    readonly property real demoSpeedKmh: routeTotalDist > 0
+                                         ? Math.max(40, Math.min(120, Math.round((routeTotalDist / 60.0) * 3.6)))
+                                         : 50
+    readonly property real activeSpeedKmh: canOnline ? liveSpeedKmh : demoSpeedKmh
+    readonly property bool isBusy: photon.busy || routeModel.status === RouteModel.Loading
 
     // ── Maneuver / route progress data ────────────────────
     property var  routeLat: []          // lat của từng điểm trên path
@@ -49,22 +95,40 @@ Item {
     property var  pickPos: QtPositioning.coordinate(0, 0)
     property bool autoStart: false      // "Go here" → route xong tự chạy luôn
 
-    // ── OSM Plugin ────────────────────────────────────────
-    //
-    // Qt6: Không dùng PluginParameter ở đây.
-    //
+    // ── OSM Plugin (disk cache + disable providers repo) ──
     Plugin {
         id: mapPlugin
         name: "osm"
-        PluginParameter {
-                name: "osm.useragent"
-                value: "IVI-Automotive"
-            }
 
         PluginParameter {
-                name: "osm.mapping.custom.host"
-                value: "https://tile.openstreetmap.org/"
-            }
+            name: "osm.useragent"
+            value: "IVI-Automotive"
+        }
+
+        PluginParameter {
+            name: "osm.mapping.custom.host"
+            value: "https://tile.openstreetmap.org/"
+        }
+
+        PluginParameter {
+            name: "osm.mapping.providersrepository.disabled"
+            value: true
+        }
+
+        PluginParameter {
+            name: "osm.mapping.cache.directory"
+            value: typeof osmCacheDir !== "undefined" ? osmCacheDir : ""
+        }
+
+        PluginParameter {
+            name: "osm.mapping.cache.disk.cost_strategy"
+            value: "bytesize"
+        }
+
+        PluginParameter {
+            name: "osm.mapping.cache.disk.size"
+            value: 67108864
+        }
     }
 
     // ── Custom Geocode ListModel ──────────────────────────
@@ -72,13 +136,9 @@ Item {
         id: geocodeListModel
     }
 
-    // ── Photon geocoder (C++ / QNetworkAccessManager) ─────
+    // ── Photon geocoder (C++ / auto-HTTPS theo SSL support) ─
     PhotonGeocoder {
         id: photon
-
-        // Thiết bị chưa có SSL → HTTP. Đổi thành "https://photon.komoot.io"
-        // khi Qt TLS/OpenSSL chạy được.
-        baseUrl: "http://photon.komoot.io"
         limit: 5
 
         onResultsReady: function(results) {
@@ -95,8 +155,7 @@ Item {
             if (results.length > 0) {
                 searchList.visible = true
             } else {
-                statusText.text = "No results found"
-                statusText.visible = true
+                navPage.showStatus(qsTr("No results found"), true, true)
             }
         }
 
@@ -106,8 +165,7 @@ Item {
                 photon.limit = 5
                 navPage.reportVoice({ found: false })
             }
-            statusText.text = message
-            statusText.visible = true
+            navPage.showStatus(message, true, false)
         }
     }
 
@@ -124,31 +182,32 @@ Item {
         }
 
         onStatusChanged: {
-                if (status === RouteModel.Loading) {
-                    // Ẩn route cũ ngay khi đang tính route mới
-                    navPage.hasRoute = false
-                    navPage.clearRouteData()
-                }
-                else if (status === RouteModel.Ready && count > 0) {
-                    var route = get(0)
-                    navPage.hasRoute     = true
-                    navPage.distanceText = formatDistance(route.distance)
-                    navPage.timeText     = formatTime(route.travelTime)
-                    navPage.buildRouteData(route)   // ← maneuver + dữ liệu tiến độ
-                    map.fitViewportToMapItems()
+            if (status === RouteModel.Loading) {
+                // Ẩn route cũ ngay khi đang tính route mới
+                navPage.hasRoute = false
+                navPage.clearRouteData()
+                statusText.visible = false
+            } else if (status === RouteModel.Ready && count > 0) {
+                var route = get(0)
+                navPage.hasRoute = true
+                navPage.buildRouteData(route)
+                navPage.updateEtaAndGuidance()
 
-                    // "Go here" từ map → route tính xong là chạy luôn
-                    if (navPage.autoStart) {
-                        navPage.autoStart = false
-                        navPage.startNavigation()
-                    }
-                }
-                else if (status === RouteModel.Error) {
+                Qt.callLater(function() {
+                    if (navPage.hasRoute && !navPage.isNavigating)
+                        map.fitViewportToVisibleMapItems()
+                })
+
+                // "Go here" từ map → route tính xong là chạy luôn
+                if (navPage.autoStart) {
                     navPage.autoStart = false
-                    statusText.text    = "Route error: " + errorString
-                    statusText.visible = true
+                    navPage.startNavigation()
                 }
+            } else if (status === RouteModel.Error) {
+                navPage.autoStart = false
+                navPage.showStatus(qsTr("Route error: %1").arg(errorString), true, false)
             }
+        }
     }
 
     // ── MAP ───────────────────────────────────────────────
@@ -158,41 +217,84 @@ Item {
         plugin: mapPlugin
         center: navPage.currentPos
         zoomLevel: 14
+        minimumZoomLevel: navPage.minZoom
+        maximumZoomLevel: navPage.maxZoom
         copyrightsVisible: false
 
-        activeMapType: map.supportedMapTypes[
-               map.supportedMapTypes.length - 1
-        ]
-
-        // Tắt gesture khi đang navigate để không bị lệch
-        // gesture.enabled: !navPage.isNavigating
-
-        // ── Route polyline
-        MapPolyline {
-            id: routeLine
-            visible: navPage.hasRoute
-            line.color: "#2F80ED"
-            line.width: 6
-            path: navPage.drawPath
+        Behavior on zoomLevel {
+            enabled: navPage.zoomAnimating
+            NumberAnimation {
+                duration: 180
+                easing.type: Easing.OutCubic
+            }
         }
+
+        onSupportedMapTypesChanged: navPage.selectCustomMapType()
+        Component.onCompleted: navPage.selectCustomMapType()
+
+        // ── 2-finger pinch zoom around centroid (touchscreen)
+        PinchHandler {
+            id: mapPinchHandler
+            target: null
+            minimumPointCount: 2
+            maximumPointCount: 2
+            grabPermissions: PointerHandler.TakeOverForbidden
+
+            property var startCentroid: QtPositioning.coordinate(0, 0)
+
+            onActiveChanged: {
+                if (active) {
+                    pickDelayTimer.stop()
+                    searchInput.focus = false
+                    navPage.zoomAnimating = false
+                    if (navPage.isNavigating)
+                        navPage.followVehicle = false
+                    startCentroid = map.toCoordinate(centroid.position, false)
+                } else {
+                    navPage.zoomAnimating = true
+                }
+            }
+
+            onScaleChanged: function(delta) {
+                if (delta <= 0)
+                    return
+                var nextZoom = map.zoomLevel + Math.log2(delta)
+                map.zoomLevel = Math.max(navPage.minZoom, Math.min(navPage.maxZoom, nextZoom))
+                map.alignCoordinateToPoint(startCentroid, centroid.position)
+            }
+        }
+
+        // ── Mouse wheel zoom around pointer
         WheelHandler {
+            id: mapWheelHandler
             onWheel: function(event) {
-                map.zoomLevel += event.angleDelta.y / 120 * 0.5
-                map.zoomLevel = Math.max(3, Math.min(map.zoomLevel, 19))
+                var loc = map.toCoordinate(event.point.position, false)
+                navPage.zoomAnimating = false
+                var nextZoom = map.zoomLevel + (event.angleDelta.y / 120) * 0.6
+                map.zoomLevel = Math.max(navPage.minZoom, Math.min(navPage.maxZoom, nextZoom))
+                map.alignCoordinateToPoint(loc, event.point.position)
+                navPage.zoomAnimating = true
                 event.accepted = true
             }
         }
+
+        // ── Single-finger pan / drag
         DragHandler {
             id: mapDragHandler
-
             target: null
             acceptedButtons: Qt.LeftButton
+            maximumPointCount: 1
+            enabled: !mapPinchHandler.active
 
             property real lastX: 0
             property real lastY: 0
 
             onActiveChanged: {
                 if (active) {
+                    pickDelayTimer.stop()
+                    searchInput.focus = false
+                    if (navPage.isNavigating)
+                        navPage.followVehicle = false
                     lastX = 0
                     lastY = 0
                 }
@@ -201,25 +303,43 @@ Item {
             onTranslationChanged: {
                 var dx = translation.x - lastX
                 var dy = translation.y - lastY
-
                 map.pan(-dx, -dy)
-
                 lastX = translation.x
                 lastY = translation.y
             }
         }
 
-        // ── Chạm map để chọn điểm đến (tắt khi đang dẫn đường)
-        // Kéo map (DragHandler) vượt ngưỡng thì tap tự hủy → không chọn nhầm khi pan.
+        // ── Single-tap pick / double-tap zoom
         TapHandler {
             id: mapTapHandler
-
-            enabled: !navPage.isNavigating
             acceptedButtons: Qt.LeftButton
 
             onTapped: function(eventPoint, button) {
-                navPage.pickOnMap(map.toCoordinate(eventPoint.position))
+                searchInput.focus = false
+
+                if (tapCount >= 2) {
+                    pickDelayTimer.stop()
+                    var loc = map.toCoordinate(eventPoint.position, false)
+                    navPage.zoomAnimating = false
+                    map.zoomLevel = Math.min(navPage.maxZoom, map.zoomLevel + 1)
+                    map.alignCoordinateToPoint(loc, eventPoint.position)
+                    navPage.zoomAnimating = true
+                    if (navPage.isNavigating)
+                        navPage.followVehicle = false
+                } else if (!navPage.isNavigating) {
+                    navPage.pendingTapCoord = map.toCoordinate(eventPoint.position, false)
+                    pickDelayTimer.restart()
+                }
             }
+        }
+
+        // ── Route polyline
+        MapPolyline {
+            id: routeLine
+            visible: navPage.hasRoute
+            line.color: navPage.accentColor
+            line.width: 6
+            path: navPage.drawPath
         }
 
         // ── Route outline (shadow)
@@ -247,7 +367,7 @@ Item {
                 width: 28
                 height: 28
 
-                // Pulse ring
+                // Pulse ring (chỉ chạy khi page đang hiển thị để tiết kiệm GPU Pi)
                 Rectangle {
                     id: pulseRing
 
@@ -256,7 +376,7 @@ Item {
                     radius: 14
 
                     color: "transparent"
-                    border.color: "#2F80ED"
+                    border.color: navPage.accentColor
                     border.width: 2
 
                     anchors.centerIn: parent
@@ -264,7 +384,7 @@ Item {
 
                     SequentialAnimation on opacity {
                         loops: Animation.Infinite
-                        running: true
+                        running: navPage.visible
 
                         NumberAnimation {
                             to: 0.6
@@ -281,7 +401,7 @@ Item {
 
                     SequentialAnimation on scale {
                         loops: Animation.Infinite
-                        running: true
+                        running: navPage.visible
 
                         NumberAnimation {
                             to: 1.8
@@ -302,7 +422,7 @@ Item {
                     height: 16
                     radius: 8
 
-                    color: "#2F80ED"
+                    color: navPage.accentColor
                     border.color: "#ffffff"
                     border.width: 2
 
@@ -408,6 +528,35 @@ Item {
         }
     }
 
+    // ── Timers for tap/double-tap & zoom hold-repeat ──────
+    Timer {
+        id: pickDelayTimer
+        interval: 220
+        repeat: false
+        onTriggered: {
+            if (!navPage.isNavigating)
+                navPage.pickOnMap(navPage.pendingTapCoord)
+        }
+    }
+
+    Timer {
+        id: zoomHoldDelayTimer
+        interval: 350
+        repeat: false
+        onTriggered: {
+            navPage.zoomHeld = true
+            navPage.applyZoomStep(navPage.zoomRepeatDelta)
+            zoomRepeatTimer.start()
+        }
+    }
+
+    Timer {
+        id: zoomRepeatTimer
+        interval: 180
+        repeat: true
+        onTriggered: navPage.applyZoomStep(navPage.zoomRepeatDelta)
+    }
+
     // ── SEARCH BAR ────────────────────────────────────────
     Item {
         id: searchBar
@@ -425,11 +574,11 @@ Item {
             anchors.fill: parent
 
             radius: 12
-            color: "#fff"
+            color: navPage.surfaceSolid
 
             border.color: searchInput.activeFocus
-                          ? "#2F80ED"
-                          : "#1e2535"
+                          ? navPage.accentColor
+                          : navPage.borderColor
 
             border.width: 1
 
@@ -443,7 +592,7 @@ Item {
         // Search icon
         Text {
             text: "⌕"
-            color: "#3a4560"
+            color: navPage.textSecondary
             font.pixelSize: 18
 
             anchors.left: parent.left
@@ -462,15 +611,15 @@ Item {
 
             verticalAlignment: TextInput.AlignVCenter
 
-            color: "#000"
+            color: navPage.textPrimary
             font.pixelSize: 13
 
             clip: true
             selectByMouse: true
 
             Text {
-                text: "Search destination..."
-                color: "#2e3a52"
+                text: { navPage.languageRevision; return qsTr("Search destination...") }
+                color: navPage.textSecondary
                 font: parent.font
 
                 visible: parent.text.length === 0
@@ -491,8 +640,8 @@ Item {
         // Clear button
         Text {
             text: "✕"
-            color: "#3a4560"
-            font.pixelSize: 20
+            color: navPage.textSecondary
+            font.pixelSize: 18
 
             visible: searchInput.text.length > 0
 
@@ -516,18 +665,18 @@ Item {
         Rectangle {
             id: goBtn
 
-            width: 52
+            width: 60
             height: 32
             radius: 8
 
-            color: "#2F80ED"
+            color: navPage.accentColor
 
             anchors.right: parent.right
             anchors.rightMargin: 6
             anchors.verticalCenter: parent.verticalCenter
 
             Text {
-                text: "Search"
+                text: { navPage.languageRevision; return qsTr("Search") }
                 color: "#ffffff"
 
                 font.pixelSize: 10
@@ -538,7 +687,6 @@ Item {
 
             MouseArea {
                 anchors.fill: parent
-
                 onClicked: doSearch()
             }
         }
@@ -552,9 +700,9 @@ Item {
 
         visible: false
 
-        color: "#0c0f1a"
+        color: navPage.surfaceSolid
 
-        border.color: "#1e2535"
+        border.color: navPage.borderColor
         border.width: 1
 
         radius: 10
@@ -581,9 +729,8 @@ Item {
 
                 Rectangle {
                     anchors.fill: parent
-
                     color: hoverArea.containsMouse
-                           ? "#1a2035"
+                           ? navPage.surfaceHover
                            : "transparent"
                 }
 
@@ -591,7 +738,7 @@ Item {
                     width: parent.width - 20
                     height: 1
 
-                    color: "#1a2030"
+                    color: navPage.dividerColor
 
                     anchors.bottom: parent.bottom
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -621,25 +768,18 @@ Item {
 
                     Text {
                         width: parent.width
-
                         text: model.mainText
-                        color: "#c8d0de"
-
+                        color: navPage.textPrimary
                         font.pixelSize: 11
-
                         elide: Text.ElideRight
                     }
 
                     Text {
                         width: parent.width
-
                         text: model.subText
-                        color: "#3a4560"
-
+                        color: navPage.textSecondary
                         font.pixelSize: 9
-
                         elide: Text.ElideRight
-
                         visible: text.length > 0
                     }
                 }
@@ -654,10 +794,7 @@ Item {
                         var loc = geocodeListModel.get(index)
 
                         selectDestination(
-                            QtPositioning.coordinate(
-                                loc.lat,
-                                loc.lon
-                            ),
+                            QtPositioning.coordinate(loc.lat, loc.lon),
                             loc.mainText
                         )
 
@@ -668,22 +805,70 @@ Item {
         }
     }
 
+    // ── LOADING INDICATOR ─────────────────────────────────
+    Rectangle {
+        id: loadingCard
+
+        visible: navPage.isBusy
+
+        height: 36
+        width: loadingRow.implicitWidth + 28
+        radius: 18
+
+        color: navPage.surfaceGlass
+        border.color: navPage.borderColor
+        border.width: 1
+
+        anchors.top: maneuverCard.visible ? maneuverCard.bottom : searchBar.bottom
+        anchors.topMargin: 8
+        anchors.horizontalCenter: parent.horizontalCenter
+
+        z: 98
+
+        Row {
+            id: loadingRow
+            anchors.centerIn: parent
+            spacing: 8
+
+            BusyIndicator {
+                width: 20
+                height: 20
+                running: loadingCard.visible
+                anchors.verticalCenter: parent.verticalCenter
+            }
+
+            Text {
+                text: {
+                    navPage.languageRevision
+                    return photon.busy
+                           ? qsTr("Searching...")
+                           : qsTr("Calculating route...")
+                }
+                color: navPage.textPrimary
+                font.pixelSize: 11
+                font.bold: true
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+    }
+
     // ── STATUS TEXT ───────────────────────────────────────
     Rectangle {
         id: statusText
 
         property string text: ""
+        property bool isError: true
 
         visible: false
 
-        width: 300
+        width: Math.min(420, Math.max(220, statusLabel.implicitWidth + 32))
         height: 36
 
-        radius: 8
+        radius: 10
 
-        color: "#0c0f1a"
+        color: navPage.surfaceGlass
 
-        border.color: "#ef4444"
+        border.color: isError ? "#ef4444" : "#10b981"
         border.width: 1
 
         anchors.top: maneuverCard.visible ? maneuverCard.bottom : searchBar.bottom
@@ -693,16 +878,19 @@ Item {
         z: 98
 
         Text {
+            id: statusLabel
             text: parent.text
-
-            color: "#ef4444"
+            color: parent.isError ? "#ef4444" : "#10b981"
             font.pixelSize: 11
-
+            font.bold: true
+            elide: Text.ElideRight
+            maximumLineCount: 1
+            width: Math.min(implicitWidth, 388)
             anchors.centerIn: parent
         }
     }
 
-    // Tự ẩn thông báo "đã đến nơi"
+    // Tự ẩn thông báo tạm
     Timer {
         id: statusHideTimer
         interval: 4000
@@ -710,20 +898,18 @@ Item {
     }
 
     // ── NEXT MANEUVER BANNER ──────────────────────────────
-
     Rectangle {
         id: maneuverCard
 
         width: 400
-        height: 76              // tăng từ 64 để đủ chỗ cho 2 dòng
+        height: 76
         radius: 14
 
         visible: navPage.hasRoute && navPage.maneuverLabel.length > 0
 
-        // #AARRGGBB — alpha 0x99 (~60%) để vẫn nhìn thấy map phía sau
-        color: "#990c0f1a"
+        color: navPage.surfaceBanner
 
-        border.color: "#33ffffff"
+        border.color: navPage.borderColor
         border.width: 1
 
         anchors.top: searchBar.bottom
@@ -739,7 +925,7 @@ Item {
             height: 48
             radius: 24
 
-            color: "#990d2240"
+            color: navPage.iconBgColor
 
             border.color: "#2F80ED66"
             border.width: 1
@@ -750,12 +936,9 @@ Item {
 
             Text {
                 text: navPage.maneuverIcon
-
-                color: "#2F80ED"
-
+                color: navPage.accentColor
                 font.pixelSize: 28
                 font.bold: true
-
                 anchors.centerIn: parent
             }
         }
@@ -769,37 +952,26 @@ Item {
 
             spacing: 2
 
-            // "500 m  Rẽ trái"
             Text {
                 width: parent.width
-
                 text: navPage.maneuverDistText + "  " + navPage.maneuverLabel
-
-                color: "#fff"
-
+                color: navPage.textPrimary
                 font.pixelSize: 20
                 font.bold: true
-
                 elide: Text.ElideRight
             }
 
-            // "12.3 km  ·  25 min"
             Text {
                 width: parent.width
-
                 text: navPage.distanceText + "  ·  " + navPage.timeText
-
-                color: "#fff"
-
+                color: navPage.textSecondary
                 font.pixelSize: 13
-
                 elide: Text.ElideRight
             }
         }
     }
 
     // ── PICK CONFIRM CARD ─────────────────────────────────
-    // Hiện sau khi chạm map: "Go here" → route + tự chạy, ✕ → bỏ chọn
     Rectangle {
         id: pickCard
 
@@ -809,9 +981,9 @@ Item {
 
         visible: navPage.hasPick && !navPage.isNavigating
 
-        color: "#cc0c0f1a"
+        color: navPage.surfaceGlass
 
-        border.color: "#33ffffff"
+        border.color: navPage.borderColor
         border.width: 1
 
         anchors.bottom: parent.bottom
@@ -820,7 +992,7 @@ Item {
 
         z: 55
 
-        // Chặn tap xuyên xuống map (không đổi điểm chọn khi chạm vào card)
+        // Chặn tap xuyên xuống map
         MouseArea {
             anchors.fill: parent
         }
@@ -833,15 +1005,15 @@ Item {
             spacing: 3
 
             Text {
-                text: "Selected location"
-                color: "#8a94a6"
+                text: { navPage.languageRevision; return qsTr("Selected location") }
+                color: navPage.textSecondary
                 font.pixelSize: 10
             }
 
             Text {
                 text: navPage.pickPos.latitude.toFixed(5) + ", " +
                       navPage.pickPos.longitude.toFixed(5)
-                color: "#ffffff"
+                color: navPage.textPrimary
                 font.pixelSize: 13
                 font.bold: true
             }
@@ -854,7 +1026,9 @@ Item {
             height: 40
             radius: 10
 
-            color: "#1a2035"
+            color: navPage.surfaceSubtle
+            border.color: navPage.borderColor
+            border.width: 1
 
             anchors.right: parent.right
             anchors.rightMargin: 10
@@ -862,7 +1036,7 @@ Item {
 
             Text {
                 text: "✕"
-                color: "#c8d0de"
+                color: navPage.textPrimary
                 font.pixelSize: 18
                 anchors.centerIn: parent
             }
@@ -876,18 +1050,18 @@ Item {
         Rectangle {
             id: pickGo
 
-            width: 92
+            width: 104
             height: 40
             radius: 10
 
-            color: "#2F80ED"
+            color: navPage.accentColor
 
             anchors.right: pickCancel.left
             anchors.rightMargin: 8
             anchors.verticalCenter: parent.verticalCenter
 
             Text {
-                text: "▶ Go here"
+                text: { navPage.languageRevision; return "▶ " + qsTr("Go here") }
                 color: "#ffffff"
                 font.pixelSize: 12
                 font.bold: true
@@ -905,8 +1079,8 @@ Item {
     Rectangle {
         id: routeInfoCard
 
-        width: 240
-        height: infoColumn.implicitHeight + 28   // cao theo nội dung, nút không bị tràn ra ngoài
+        width: 248
+        height: infoColumn.implicitHeight + 28
 
         visible: navPage.hasRoute
 
@@ -918,9 +1092,9 @@ Item {
 
         radius: 14
 
-        color: "#0c0f1a"
+        color: navPage.surfaceSolid
 
-        border.color: "#1e2535"
+        border.color: navPage.borderColor
         border.width: 1
 
         z: 50
@@ -939,17 +1113,14 @@ Item {
             anchors.right: parent.right
             anchors.margins: 14
 
-            spacing: 6
+            spacing: 8
 
             // Destination name
             Text {
                 width: parent.width
-
                 text: navPage.destName
-                color: "#8a94a6"
-
+                color: navPage.textSecondary
                 font.pixelSize: 10
-
                 elide: Text.ElideRight
             }
 
@@ -962,18 +1133,17 @@ Item {
 
                     Text {
                         text: navPage.distanceText
-
-                        color: "#c8d0de"
-
+                        color: navPage.textPrimary
                         font.pixelSize: 22
                         font.bold: true
                     }
 
                     Text {
-                        text: navPage.isNavigating ? "remaining" : "distance"
-
-                        color: "#3a4560"
-
+                        text: {
+                            navPage.languageRevision
+                            return navPage.isNavigating ? qsTr("remaining") : qsTr("distance")
+                        }
+                        color: navPage.textSecondary
                         font.pixelSize: 9
                     }
                 }
@@ -981,8 +1151,7 @@ Item {
                 Rectangle {
                     width: 1
                     height: 36
-
-                    color: "#1e2535"
+                    color: navPage.dividerColor
                 }
 
                 Column {
@@ -990,19 +1159,63 @@ Item {
 
                     Text {
                         text: navPage.timeText
-
-                        color: "#c8d0de"
-
+                        color: navPage.textPrimary
                         font.pixelSize: 22
                         font.bold: true
                     }
 
                     Text {
-                        text: navPage.isNavigating ? "to arrive" : "est. time"
-
-                        color: "#3a4560"
-
+                        text: {
+                            navPage.languageRevision
+                            return navPage.isNavigating ? qsTr("to arrive") : qsTr("est. time")
+                        }
+                        color: navPage.textSecondary
                         font.pixelSize: 9
+                    }
+                }
+            }
+
+            // CAN / Demo speed badge when navigating
+            Rectangle {
+                width: parent.width
+                height: 24
+                radius: 6
+                visible: navPage.isNavigating
+                color: navPage.surfaceSubtle
+                border.color: navPage.dividerColor
+                border.width: 1
+
+                Row {
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.left: parent.left
+                    anchors.leftMargin: 8
+                    spacing: 6
+
+                    Rectangle {
+                        width: 7
+                        height: 7
+                        radius: 3.5
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: navPage.canOnline
+                               ? (navPage.liveSpeedKmh === 0 ? "#f59e0b" : "#10b981")
+                               : navPage.accentColor
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: navPage.textSecondary
+                        font.pixelSize: 10
+                        font.bold: true
+                        text: {
+                            navPage.languageRevision
+                            if (navPage.canOnline) {
+                                var label = qsTr("CAN · %1 km/h").arg(navPage.liveSpeedKmh)
+                                return navPage.liveSpeedKmh === 0
+                                       ? label + " · " + qsTr("Stopped")
+                                       : label
+                            }
+                            return qsTr("%1 km/h").arg(Math.round(navPage.demoSpeedKmh))
+                        }
                     }
                 }
             }
@@ -1010,13 +1223,13 @@ Item {
             // Navigate / Stop button
             Rectangle {
                 width: parent.width
-                height: 28
+                height: 30
 
                 radius: 7
 
                 color: navPage.isNavigating
-                       ? "#2a1010"
-                       : "#0d2240"
+                       ? (Theme.isDark ? "#2a1010" : "#FEE2E2")
+                       : navPage.iconBgColor
 
                 border.color: navPage.isNavigating
                               ? "#ef444466"
@@ -1027,13 +1240,16 @@ Item {
                 visible: navPage.hasRoute
 
                 Text {
-                    text: navPage.isNavigating
-                          ? "■ Stop navigation"
-                          : "▶ Start navigation"
+                    text: {
+                        navPage.languageRevision
+                        return navPage.isNavigating
+                               ? "■ " + qsTr("Stop navigation")
+                               : "▶ " + qsTr("Start navigation")
+                    }
 
                     color: navPage.isNavigating
                            ? "#ef4444"
-                           : "#2F80ED"
+                           : navPage.accentColor
 
                     font.pixelSize: 11
                     font.bold: true
@@ -1043,7 +1259,6 @@ Item {
 
                 MouseArea {
                     anchors.fill: parent
-
                     onClicked: {
                         navPage.isNavigating
                         ? stopNavigation()
@@ -1054,23 +1269,50 @@ Item {
         }
     }
 
-    // ── MOCK NAVIGATION ANIMATION ─────────────────────────
-    NumberAnimation {
-        id: mockDriveAnim
+    // ── CAN / DEMO SPEED-DRIVEN NAVIGATION TIMER ──────────
+    Timer {
+        id: driveTimer
+        interval: 50
+        repeat: true
+        running: navPage.isNavigating && navPage.hasRoute && navPage.routeTotalDist > 0
 
-        target: navPage
-        property: "mockT"
+        onTriggered: {
+            var now = Date.now()
+            var dt = navPage.lastDriveMs > 0
+                     ? Math.min(0.25, (now - navPage.lastDriveMs) / 1000.0)
+                     : 0.05
+            navPage.lastDriveMs = now
 
-        from: 0
-        to: 1
+            var kmh = navPage.activeSpeedKmh
+            if (kmh <= 0)
+                return
 
-        duration: 60000
-        easing.type: Easing.Linear
+            var scale = navPage.routeMeters > 0
+                        ? (navPage.routeTotalDist / navPage.routeMeters)
+                        : 1.0
+            navPage.traveledDist += (kmh / 3.6) * dt * scale
 
-        onStopped: {
-            // Chỉ coi là "đến nơi" khi chạy hết, không phải do bấm Stop
-            if (navPage.isNavigating && navPage.mockT >= 0.999)
+            if (navPage.traveledDist >= navPage.routeTotalDist) {
+                navPage.traveledDist = navPage.routeTotalDist
+                navPage.updateProgress(navPage.routeTotalDist)
                 navPage.arriveAtDestination()
+            } else {
+                navPage.updateProgress(navPage.traveledDist)
+            }
+        }
+    }
+
+    Connections {
+        target: typeof vehicleController !== "undefined" ? vehicleController : null
+
+        function onChanged() {
+            if (navPage.isNavigating && navPage.hasRoute)
+                navPage.updateEtaAndGuidance()
+        }
+
+        function onOnlineChanged() {
+            if (navPage.isNavigating && navPage.hasRoute)
+                navPage.updateEtaAndGuidance()
         }
     }
 
@@ -1080,12 +1322,6 @@ Item {
             navigationState.reset()
     }
 
-    onMockTChanged: {
-        if (!isNavigating || routeTotalDist <= 0)
-            return
-
-        updateProgress(mockT * routeTotalDist)
-    }
     Connections {
         target: typeof navigationState !== "undefined" ? navigationState : null
 
@@ -1114,13 +1350,13 @@ Item {
         }
     }
 
-    // Page vừa được tạo SAU khi lệnh giọng nói đã tới (Main.qml vừa chuyển trang)
+    // Page vừa được tạo SAU khi lệnh giọng nói đã tới (main.qml vừa chuyển trang)
     Component.onCompleted: {
         if (typeof navigationState !== "undefined")
             consumeVoiceRequest()
     }
 
-    // ── ZOOM BUTTONS ──────────────────────────────────────
+    // ── ZOOM CONTROLS ─────────────────────────────────────
     Column {
         spacing: 8
 
@@ -1138,27 +1374,58 @@ Item {
             height: 52
             radius: 10
 
-            color: "#0c0f1a"
-            border.color: "#1e2535"
+            color: navPage.surfaceSolid
+            border.color: navPage.borderColor
             border.width: 1
+            opacity: map.zoomLevel >= navPage.maxZoom ? 0.45 : 1.0
 
             Text {
                 text: "+"
-                color: "#c8d0de"
-
+                color: navPage.textPrimary
                 font.pixelSize: 28
                 font.bold: true
-
                 anchors.centerIn: parent
             }
 
             MouseArea {
                 anchors.fill: parent
-
-                onClicked: {
-                    map.zoomLevel =
-                        Math.min(map.zoomLevel + 1, 19)
+                onPressed: {
+                    navPage.zoomHeld = false
+                    navPage.zoomRepeatDelta = 0.5
+                    zoomHoldDelayTimer.restart()
                 }
+                onReleased: {
+                    zoomHoldDelayTimer.stop()
+                    zoomRepeatTimer.stop()
+                }
+                onCanceled: {
+                    zoomHoldDelayTimer.stop()
+                    zoomRepeatTimer.stop()
+                }
+                onClicked: {
+                    if (!navPage.zoomHeld)
+                        navPage.applyZoomStep(1.0)
+                    navPage.zoomHeld = false
+                }
+            }
+        }
+
+        // Zoom level readout
+        Rectangle {
+            width: 52
+            height: 24
+            radius: 6
+
+            color: navPage.surfaceGlass
+            border.color: navPage.borderColor
+            border.width: 1
+
+            Text {
+                text: map.zoomLevel.toFixed(1)
+                color: navPage.textSecondary
+                font.pixelSize: 10
+                font.bold: true
+                anchors.centerIn: parent
             }
         }
 
@@ -1168,56 +1435,103 @@ Item {
             height: 52
             radius: 10
 
-            color: "#0c0f1a"
-            border.color: "#1e2535"
+            color: navPage.surfaceSolid
+            border.color: navPage.borderColor
             border.width: 1
+            opacity: map.zoomLevel <= navPage.minZoom ? 0.45 : 1.0
 
             Text {
                 text: "−"
-                color: "#c8d0de"
-
+                color: navPage.textPrimary
                 font.pixelSize: 28
                 font.bold: true
-
                 anchors.centerIn: parent
             }
 
             MouseArea {
                 anchors.fill: parent
-
+                onPressed: {
+                    navPage.zoomHeld = false
+                    navPage.zoomRepeatDelta = -0.5
+                    zoomHoldDelayTimer.restart()
+                }
+                onReleased: {
+                    zoomHoldDelayTimer.stop()
+                    zoomRepeatTimer.stop()
+                }
+                onCanceled: {
+                    zoomHoldDelayTimer.stop()
+                    zoomRepeatTimer.stop()
+                }
                 onClicked: {
-                    map.zoomLevel =
-                        Math.max(map.zoomLevel - 1, 3)
+                    if (!navPage.zoomHeld)
+                        navPage.applyZoomStep(-1.0)
+                    navPage.zoomHeld = false
                 }
             }
         }
 
-        // Center on current position
+        // Route overview
+        Rectangle {
+            width: 52
+            height: 52
+            radius: 10
+            visible: navPage.hasRoute
+
+            color: navPage.surfaceSolid
+            border.color: navPage.borderColor
+            border.width: 1
+
+            Text {
+                text: "⤢"
+                color: navPage.textPrimary
+                font.pixelSize: 22
+                font.bold: true
+                anchors.centerIn: parent
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: {
+                    navPage.followVehicle = false
+                    navPage.zoomAnimating = true
+                    map.fitViewportToVisibleMapItems()
+                }
+            }
+        }
+
+        // Recenter on current position
         Rectangle {
             width: 52
             height: 52
             radius: 10
 
-            color: "#0c0f1a"
-            border.color: "#1e2535"
+            color: (navPage.isNavigating && !navPage.followVehicle)
+                   ? navPage.accentColor
+                   : navPage.surfaceSolid
+            border.color: (navPage.isNavigating && !navPage.followVehicle)
+                          ? navPage.accentColor
+                          : navPage.borderColor
             border.width: 1
 
             Text {
                 text: "◎"
-                color: "#2F80ED"
-
+                color: (navPage.isNavigating && !navPage.followVehicle)
+                       ? "#ffffff"
+                       : navPage.accentColor
                 font.pixelSize: 24
                 font.bold: true
-
                 anchors.centerIn: parent
             }
 
             MouseArea {
                 anchors.fill: parent
-
                 onClicked: {
+                    navPage.followVehicle = true
+                    navPage.zoomAnimating = true
                     map.center = navPage.currentPos
-                    map.zoomLevel = 14
+                    if (!navPage.isNavigating)
+                        map.zoomLevel = 14
                 }
             }
         }
@@ -1229,9 +1543,45 @@ Item {
         targetInput: searchInput
     }
 
-
-
     // ── FUNCTIONS ─────────────────────────────────────────
+
+    function selectCustomMapType() {
+        var types = map.supportedMapTypes
+        if (!types || types.length === 0)
+            return
+
+        for (var i = 0; i < types.length; i++) {
+            if (types[i].style === MapType.CustomMap) {
+                map.activeMapType = types[i]
+                return
+            }
+        }
+        map.activeMapType = types[types.length - 1]
+    }
+
+    function applyZoomStep(delta) {
+        navPage.zoomAnimating = true
+        map.zoomLevel = Math.max(navPage.minZoom, Math.min(navPage.maxZoom, map.zoomLevel + delta))
+    }
+
+    function showStatus(message, isError, autoHide) {
+        statusText.text = message
+        statusText.isError = isError
+        statusText.visible = true
+        if (autoHide)
+            statusHideTimer.restart()
+        else
+            statusHideTimer.stop()
+    }
+
+    function refreshLocalizedStrings() {
+        if (navPage.hasRoute) {
+            navPage.updateEtaAndGuidance()
+            navPage.updateManeuver(navPage.traveledDist)
+        } else {
+            publishGuidance()
+        }
+    }
 
     // Tìm kiếm qua Photon (C++). Kết quả quay về photon.onResultsReady / onSearchFailed
     function doSearch() {
@@ -1267,6 +1617,7 @@ Item {
 
         // Hiện marker + dời map tới điểm được chọn
         navPage.hasDest = true
+        navPage.zoomAnimating = true
         map.center = coord
         map.zoomLevel = 16
 
@@ -1288,13 +1639,18 @@ Item {
 
     function startNavigation() {
         navPage.isNavigating = true
+        navPage.followVehicle = true
         navPage.manPtr = 0
         navPage.trimMs = 0
-        navPage.mockT = 0
+        navPage.traveledDist = 0
+        navPage.lastDriveMs = Date.now()
 
-        mockDriveAnim.restart()
+        navPage.zoomAnimating = true
+        map.center = navPage.currentPos
+        if (map.zoomLevel < 15.5)
+            map.zoomLevel = 16
 
-        publishGuidance()
+        navPage.updateProgress(0)
     }
 
     // Xóa toàn bộ chuyến đi: route, đường xanh, marker đích/chọn, maneuver, text tìm kiếm.
@@ -1302,7 +1658,9 @@ Item {
     function resetTrip() {
         navPage.isNavigating = false
         navPage.autoStart = false
-        mockDriveAnim.stop()
+        navPage.followVehicle = true
+        navPage.traveledDist = 0
+        navPage.lastDriveMs = 0
 
         navPage.hasRoute = false
         navPage.hasDest = false
@@ -1320,10 +1678,11 @@ Item {
         publishGuidance()   // isNavigating = false → Home ẩn thẻ chỉ đường
     }
 
-    // Stop = HỦY hẳn chuyến đi tới điểm đã chọn (không còn pause/resume)
+    // Stop = HỦY hẳn chuyến đi tới điểm đã chọn
     function stopNavigation() {
         resetTrip()
 
+        navPage.zoomAnimating = true
         map.center = navPage.currentPos
         map.zoomLevel = 14
     }
@@ -1341,9 +1700,10 @@ Item {
     function goToPick() {
         var c = navPage.pickPos
 
-        selectDestination(c, "Selected location")
+        selectDestination(c, qsTr("Selected location"))
         navPage.autoStart = true   // đặt SAU selectDestination (nó reset flag qua stopNavigation)
     }
+
     // ── VOICE NAVIGATION ──────────────────────────────────
     function reportVoice(info) {
         if (typeof navigationState !== "undefined")
@@ -1386,9 +1746,7 @@ Item {
 
             voiceSearching = false
             photon.limit = 5
-            statusText.text = "Không tìm thấy vị trí"
-            statusText.visible = true
-            statusHideTimer.restart()
+            navPage.showStatus(qsTr("Location not found"), true, true)
             reportVoice({ found: false })
             return
         }
@@ -1415,21 +1773,19 @@ Item {
         searchList.visible = true
         reportVoice({ found: true, count: geocodeListModel.count })
     }
+
     // Đến nơi: dừng, xoá đường đi + marker đích + thông tin maneuver
     function arriveAtDestination() {
-        // Xoá text tìm kiếm (onTextChanged sẽ ẩn statusText) rồi mới hiện thông báo
         resetTrip()
 
-        statusText.text = "You have arrived"
-        statusText.visible = true
-        statusHideTimer.restart()
+        navPage.showStatus(qsTr("You have arrived"), false, true)
 
+        navPage.zoomAnimating = true
         map.center = navPage.currentPos
         map.zoomLevel = 16
     }
 
     // Đẩy hướng dẫn hiện tại sang NavigationState để Home hiển thị.
-    // Gọi mỗi frame được — C++ chỉ emit khi giá trị đổi.
     function publishGuidance() {
         if (typeof navigationState === "undefined")
             return
@@ -1444,6 +1800,23 @@ Item {
         )
     }
 
+    function updateEtaAndGuidance() {
+        var ratio = routeTotalDist > 0
+                    ? Math.max(0, (routeTotalDist - traveledDist) / routeTotalDist)
+                    : 1.0
+        var remMeters = routeMeters * ratio
+        var etaSec
+
+        if (canOnline && liveSpeedKmh >= 3)
+            etaSec = remMeters / (liveSpeedKmh / 3.6)
+        else
+            etaSec = routeSeconds * ratio
+
+        distanceText = formatDistance(remMeters)
+        timeText = formatTime(etaSec)
+        publishGuidance()
+    }
+
     function formatDistance(meters) {
         if (meters < 1000)
             return Math.round(meters) + " m"
@@ -1455,20 +1828,19 @@ Item {
         var m = Math.ceil(seconds / 60)
 
         if (m < 60)
-            return m + " min"
+            return qsTr("%1 min").arg(m)
 
         var h = Math.floor(m / 60)
         var rem = m % 60
 
-        return h + "h " + rem + "m"
+        return qsTr("%1h %2m").arg(h).arg(rem)
     }
 
     // ── MANEUVER HELPERS ──────────────────────────────────
 
     function clearRouteData() {
-        // Route mới / đã đến nơi → bỏ trạng thái pause, lần Start sau sẽ chạy từ đầu route mới
-        mockDriveAnim.stop()
-        mockT = 0
+        traveledDist = 0
+        lastDriveMs = 0
 
         drawPath = []
         routePathCoords = []
@@ -1498,28 +1870,25 @@ Item {
         return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
     }
 
-    // Map RouteManeuver.direction (QGeoManeuver::InstructionDirection) → icon + tiếng Việt
-    // 0 NoDirection, 1 Forward, 2 BearRight, 3 LightRight, 4 Right, 5 HardRight,
-    // 6 UTurnRight, 7 UTurnLeft, 8 HardLeft, 9 Left, 10 LightLeft, 11 BearLeft
+    // Map RouteManeuver.direction (QGeoManeuver::InstructionDirection) → icon + label
     function maneuverInfo(dir, isArrive, raw) {
         if (isArrive)
-            return { icon: "⚑", label: "You have arrived" }
+            return { icon: "⚑", label: qsTr("You have arrived") }
 
         switch (dir) {
-        case 1:  return { icon: "↑", label: "Go straight" }
-        case 2:  return { icon: "↗", label: "Slight right" }
-        case 3:  return { icon: "↗", label: "Turn slightly right" }
-        case 4:  return { icon: "→", label: "Turn right" }
-        case 5:  return { icon: "↘", label: "Sharp right" }
-        case 6:  return { icon: "↷", label: "Make a U-turn" }
-        case 7:  return { icon: "↶", label: "Make a U-turn" }
-        case 8:  return { icon: "↙", label: "Sharp left" }
-        case 9:  return { icon: "←", label: "Turn left" }
-        case 10: return { icon: "↖", label: "Turn slightly left" }
-        case 11: return { icon: "↖", label: "Slight left" }
+        case 1:  return { icon: "↑", label: qsTr("Go straight") }
+        case 2:  return { icon: "↗", label: qsTr("Slight right") }
+        case 3:  return { icon: "↗", label: qsTr("Turn slightly right") }
+        case 4:  return { icon: "→", label: qsTr("Turn right") }
+        case 5:  return { icon: "↘", label: qsTr("Sharp right") }
+        case 6:  return { icon: "↷", label: qsTr("Make a U-turn") }
+        case 7:  return { icon: "↶", label: qsTr("Make a U-turn") }
+        case 8:  return { icon: "↙", label: qsTr("Sharp left") }
+        case 9:  return { icon: "←", label: qsTr("Turn left") }
+        case 10: return { icon: "↖", label: qsTr("Turn slightly left") }
+        case 11: return { icon: "↖", label: qsTr("Slight left") }
         default:
-            // Rotary/merge... engine không có hướng → dùng text gốc của engine
-            return { icon: "↑", label: (raw && raw.length > 0) ? raw : "Đi thẳng" }
+            return { icon: "↑", label: (raw && raw.length > 0) ? raw : qsTr("Go straight") }
         }
     }
 
@@ -1544,7 +1913,7 @@ Item {
         var lat = new Array(n)
         var lon = new Array(n)
         var cum = new Array(n)
-        var coords = new Array(n)   // bản sao JS thuần để slice/concat khi cắt đường xanh
+        var coords = new Array(n)
 
         for (var i = 0; i < n; i++) {
             coords[i] = path[i]
@@ -1573,7 +1942,6 @@ Item {
                 var mlon = mp.longitude
                 var cosLat = Math.cos(mlat * Math.PI / 180)
 
-                // Tìm điểm path gần vị trí maneuver nhất, chỉ tìm tiến về phía trước
                 var best = from
                 var bestD = Infinity
 
@@ -1601,7 +1969,6 @@ Item {
             console.log("NavigationPage: route.segments rỗng — không có maneuver từ routing engine")
         }
 
-        // Maneuver cuối = đến nơi
         if (list.length === 0 || list[list.length - 1].idx < n - 3)
             list.push({ idx: n - 1, dir: 0, raw: "", arrive: true })
         else
@@ -1610,7 +1977,7 @@ Item {
         console.log("NavigationPage: maneuvers =", list.length, " pathPoints =", n)
 
         routePathCoords = coords
-        drawPath = coords          // ban đầu vẽ cả route; khi chạy sẽ cắt dần
+        drawPath = coords
         trimMs = 0
 
         routeLat = lat
@@ -1630,7 +1997,6 @@ Item {
         if (maneuvers.length === 0)
             return
 
-        // Bỏ qua các maneuver đã đi qua (kể cả maneuver "depart" ở đầu path)
         while (manPtr < maneuvers.length - 1 &&
                routeCum[maneuvers[manPtr].idx] <= d)
             manPtr++
@@ -1639,7 +2005,6 @@ Item {
         var info = maneuverInfo(man.dir, man.arrive, man.raw)
         var dist = Math.max(0, routeCum[man.idx] - d)
 
-        // Quãng đường path → mét thực tế của routing engine
         if (routeTotalDist > 0 && routeMeters > 0)
             dist = dist * routeMeters / routeTotalDist
 
@@ -1659,7 +2024,6 @@ Item {
 
         d = Math.max(0, Math.min(d, routeTotalDist))
 
-        // Binary search: lo là điểm path cuối cùng có cum <= d
         var lo = 0
         var hi = n - 1
 
@@ -1672,7 +2036,6 @@ Item {
                 hi = mid
         }
 
-        // Nội suy vị trí giữa 2 điểm → xe chạy mượt
         var seg = routeCum[hi] - routeCum[lo]
         var t = seg > 0 ? (d - routeCum[lo]) / seg : 0
 
@@ -1680,22 +2043,18 @@ Item {
             routeLat[lo] + (routeLat[hi] - routeLat[lo]) * t,
             routeLon[lo] + (routeLon[hi] - routeLon[lo]) * t
         )
-        map.center = currentPos
 
-        // Cắt đường xanh: chỉ vẽ từ xe tới đích (đoạn đã đi qua bị xóa).
-        // Throttle ~300 ms để không dựng lại polyline mỗi frame trên Pi.
+        if (navPage.followVehicle)
+            map.center = currentPos
+
+        // Cắt đường xanh: chỉ vẽ từ xe tới đích (throttle ~300 ms trên Pi)
         var now = Date.now()
-        if (now - trimMs >= 300) {
+        if (now - trimMs >= 300 || d === 0 || d >= routeTotalDist) {
             trimMs = now
             drawPath = [currentPos].concat(routePathCoords.slice(hi))
         }
 
-        // Km + phút còn lại
-        var ratio = (routeTotalDist - d) / routeTotalDist
-
-        distanceText = formatDistance(routeMeters * ratio)
-        timeText = formatTime(routeSeconds * ratio)
-
+        updateEtaAndGuidance()
         updateManeuver(d)
     }
 }
