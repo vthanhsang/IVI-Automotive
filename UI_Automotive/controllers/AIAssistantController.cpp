@@ -1,36 +1,45 @@
 #include "AIAssistantController.h"
 #include "AIWebSocketClient.h"
+#include "NavigationState.h"
 #include "ServerConfig.h"
 
+#include <QAudioDevice>
 #include <QAudioSink>
 #include <QAudioSource>
-#include <QMediaDevices>
-#include <QAudioDevice>
 #include <QDebug>
+#include <QHostAddress>
+#include <QJsonArray>
 #include <QJsonDocument>
+#include <QJsonObject>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QSettings>
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include "NavigationState.h"
-#include <QJsonArray>
-#include <QJsonObject>
+#include <utility>
+
 namespace {
-constexpr int kSampleRate   = 16000;                 // khớp SAMPLE_RATE server
-constexpr int kFrameMs      = 20;
-constexpr int kFrameBytes   = kSampleRate * 2 * kFrameMs / 1000;   // 640 B
-constexpr int kPrerollFrames   = 15;   // 300 ms trước khi phát hiện giọng
-constexpr int kStartFrames     = 3;    // 60 ms liên tục mới coi là bắt đầu nói
-constexpr int kHangoverFrames  = 18;   // 360 ms im lặng thì coi là hết câu
-constexpr int kCalibFrames     = 15;   // 300 ms đầu khi mở mic: học nền nhiễu trước khi kích hoạt
-constexpr int kMaxUtterFrames  = 750;  // 15 s: ép kết thúc
+constexpr int kSampleRate        = 16000;                          // khớp SAMPLE_RATE server
+constexpr int kFrameMs           = 20;
+constexpr int kFrameBytes        = kSampleRate * 2 * kFrameMs / 1000; // 640 B
+constexpr int kPrerollFrames     = 15;                             // 300 ms trước khi phát hiện giọng
+constexpr int kStartFrames       = 3;                              // 60 ms liên tục mới coi là bắt đầu nói
+constexpr int kHangoverFrames    = 18;                             // 360 ms im lặng thì coi là hết câu
+constexpr int kCalibFrames       = 15;                             // 300 ms đầu khi mở mic: học nền nhiễu
+constexpr int kMaxUtterFrames    = 750;                            // 15 s: ép kết thúc
 constexpr int kThinkingTimeoutMs = 45000;
-constexpr int kMicTailMs       = 300;  // chờ tiếng vang tắt trước khi mở lại mic
-constexpr qint64 kBytesPerMs   = kSampleRate * 2 / 1000;           // 32
-constexpr qreal kMusicVoiceRatio  = 2.2;   // giọng phải to gấp 2.2 lần mức nhạc trung bình
-constexpr int   kMusicStartFrames = 5;     // 100 ms liên tục mới coi là bắt đầu nói
-constexpr int   kMusicWarmupFrames = 75;   // 1.5 s đầu khi nhạc bắt đầu: chỉ học
+constexpr int kMicTailMs         = 300;                            // chờ tiếng vang tắt trước khi mở lại mic
+constexpr int kWakePingMs        = 4000;
+constexpr int kWakePongTimeoutMs = 12000;
+constexpr int kWakeSettleMs      = 180;                            // chờ tiếng nhạc/chime tắt trước khi bật VAD
+constexpr int kCommandTimeoutMs  = 7000;                           // chờ nói lệnh sau wake/tap
+constexpr int kFollowUpTimeoutMs = 9000;                           // cửa sổ hỏi tiếp sau khi Sory trả lời
+constexpr qint64 kBytesPerMs     = kSampleRate * 2 / 1000;         // 32
+constexpr qreal kMusicVoiceRatio = 2.2;
+constexpr int   kMusicStartFrames = 5;
+constexpr int   kMusicWarmupFrames = 75;
+constexpr qreal kAecMicGain      = 1.5;                            // PipeWire WebRTC đã có AGC sẵn
 }
 
 AIAssistantController::AIAssistantController(QObject *parent)
@@ -40,6 +49,13 @@ AIAssistantController::AIAssistantController(QObject *parent)
     m_format.setSampleRate(kSampleRate);
     m_format.setChannelCount(1);
     m_format.setSampleFormat(QAudioFormat::Int16);
+
+    QSettings settings(QStringLiteral("IVI-Automotive"), QStringLiteral("Assistant"));
+    m_wakeWordEnabled = settings.value(QStringLiteral("wakeWordEnabled"), true).toBool();
+
+    const int envPort = qEnvironmentVariableIntValue("IVI_WAKEWORD_PORT");
+    if (envPort > 0 && envPort <= 65535)
+        m_wakePort = static_cast<quint16>(envPort);
 
     connect(m_client, &AIWebSocketClient::connectedChanged,
             this, &AIAssistantController::onClientConnectedChanged);
@@ -68,6 +84,28 @@ AIAssistantController::AIAssistantController(QObject *parent)
     m_tailTimer.setSingleShot(true);
     m_tailTimer.setInterval(kMicTailMs);
     connect(&m_tailTimer, &QTimer::timeout, this, &AIAssistantController::onTailFinished);
+
+    m_wakeSettleTimer.setSingleShot(true);
+    m_wakeSettleTimer.setInterval(kWakeSettleMs);
+    connect(&m_wakeSettleTimer, &QTimer::timeout, this, &AIAssistantController::onWakeSettleTimeout);
+
+    m_listenTimeoutTimer.setSingleShot(true);
+    connect(&m_listenTimeoutTimer, &QTimer::timeout, this, &AIAssistantController::onListenTimeout);
+
+    m_audioHotplugTimer.setSingleShot(true);
+    m_audioHotplugTimer.setInterval(500);
+    connect(&m_audioHotplugTimer, &QTimer::timeout, this, &AIAssistantController::onAudioInputsChanged);
+    connect(&m_mediaDevices, &QMediaDevices::audioInputsChanged, this, [this] {
+        m_audioHotplugTimer.start();
+    });
+
+    m_wakeSock.bind(QHostAddress::LocalHost, 0);
+    connect(&m_wakeSock, &QUdpSocket::readyRead, this, &AIAssistantController::onWakeDatagram);
+
+    m_wakePingTimer.setInterval(kWakePingMs);
+    connect(&m_wakePingTimer, &QTimer::timeout, this, &AIAssistantController::onWakePingTimer);
+    m_wakePingTimer.start();
+    QTimer::singleShot(150, this, &AIAssistantController::onWakePingTimer);
 }
 
 AIAssistantController::~AIAssistantController()
@@ -83,6 +121,7 @@ QString AIAssistantController::stateName() const
     switch (m_state) {
     case Disconnected: return QStringLiteral("disconnected");
     case Idle:         return QStringLiteral("idle");
+    case Standby:      return QStringLiteral("standby");
     case Listening:    return QStringLiteral("listening");
     case Recording:    return QStringLiteral("recording");
     case Thinking:     return QStringLiteral("thinking");
@@ -158,18 +197,69 @@ void AIAssistantController::setError(const QString &msg)
     emit errorMessageChanged();
 }
 
+void AIAssistantController::setWakeWordReady(bool ready)
+{
+    if (m_wakeWordReady == ready)
+        return;
+    m_wakeWordReady = ready;
+    qInfo() << "[AI] Wake-word service ready =" << ready;
+    emit wakeWordReadyChanged();
+
+    if (m_state == Standby || m_state == Listening)
+        updateIdleState();
+}
+
+void AIAssistantController::sendWakeReset()
+{
+    m_wakeSock.writeDatagram(QByteArrayLiteral("RESET"), QHostAddress::LocalHost, m_wakePort);
+}
+
+void AIAssistantController::beginVoiceSession()
+{
+    if (m_voiceSessionActive)
+        return;
+    m_voiceSessionActive = true;
+    m_pausedMusicHint = m_musicPlaying;
+    qInfo() << "[AI] Voice session started (musicPlaying=" << m_pausedMusicHint << ")";
+    emit voiceSessionStarted();
+}
+
+void AIAssistantController::endVoiceSession()
+{
+    if (!m_voiceSessionActive)
+        return;
+    m_voiceSessionActive = false;
+    m_pausedMusicHint = false;
+    qInfo() << "[AI] Voice session ended";
+    emit voiceSessionEnded();
+}
+
 void AIAssistantController::updateIdleState()
 {
-    if (!m_client->isConnected())
+    m_wakeSettleTimer.stop();
+    m_listenTimeoutTimer.stop();
+    m_settling = false;
+
+    if (!m_client->isConnected()) {
+        endVoiceSession();
         setState(Disconnected);
-    else if (m_wantListening && m_source)
-        setState(Listening);
-    else
+        return;
+    }
+
+    if (m_wantListening && m_source) {
+        if (useWakeWord()) {
+            sendWakeReset();
+            setState(Standby);
+        } else {
+            setState(Listening);
+        }
+    } else {
         setState(Idle);
+    }
 }
 
 // ── Public slots ──────────────────────────────────────────────────
-void AIAssistantController::connectToServer()    { m_client->open(); }
+void AIAssistantController::connectToServer()      { m_client->open(); }
 void AIAssistantController::disconnectFromServer() { m_client->close(); }
 
 void AIAssistantController::startListening()
@@ -197,6 +287,10 @@ void AIAssistantController::stopListening()
         return;
     m_wantListening = false;
     emit listeningChanged();
+    m_wakeSettleTimer.stop();
+    m_listenTimeoutTimer.stop();
+    m_settling = false;
+    endVoiceSession();
     stopMic();
     resetVad();
     updateIdleState();
@@ -206,18 +300,149 @@ void AIAssistantController::toggleListening()
 {
     m_wantListening ? stopListening() : startListening();
 }
+
+void AIAssistantController::setWakeWordEnabled(bool enabled)
+{
+    if (m_wakeWordEnabled == enabled)
+        return;
+    m_wakeWordEnabled = enabled;
+
+    QSettings settings(QStringLiteral("IVI-Automotive"), QStringLiteral("Assistant"));
+    settings.setValue(QStringLiteral("wakeWordEnabled"), m_wakeWordEnabled);
+
+    emit wakeWordEnabledChanged();
+    qInfo() << "[AI] Wake-word enabled =" << m_wakeWordEnabled;
+
+    if (m_state == Standby || m_state == Listening)
+        updateIdleState();
+}
+
+void AIAssistantController::toggleWakeWord()
+{
+    setWakeWordEnabled(!m_wakeWordEnabled);
+}
+
+void AIAssistantController::triggerVoiceCommand()
+{
+    if (!m_client->isConnected()) {
+        setError(QStringLiteral("Chưa kết nối server"));
+        return;
+    }
+
+    if (m_state == Recording) {
+        endUtterance();
+        return;
+    }
+
+    if (m_state == Listening) {
+        // Đang mở cửa sổ nghe → chạm lại để hủy và phát nhạc tiếp
+        m_listenTimeoutTimer.stop();
+        m_wakeSettleTimer.stop();
+        m_settling = false;
+        resetVad();
+        endVoiceSession();
+        updateIdleState();
+        return;
+    }
+
+    if (m_state == Speaking) {
+        abortPlayback();
+        m_tailTimer.stop();
+        activateFromWakeWord(true);
+        return;
+    }
+
+    if (m_state == Thinking)
+        return;
+
+    activateFromWakeWord(true);
+}
+
+void AIAssistantController::activateFromWakeWord(bool fromTap)
+{
+    if (!m_client->isConnected()) {
+        setError(QStringLiteral("Chưa kết nối server"));
+        return;
+    }
+    if (!m_source && !startMic())
+        return;
+
+    setError(QString());
+    m_listenTimeoutTimer.stop();
+    m_wakeSettleTimer.stop();
+
+    const bool hadMusic = m_musicPlaying;
+    beginVoiceSession();
+
+    m_voiceRun = 0;
+    m_hangover = kHangoverFrames;
+    m_utterFrames = 0;
+    m_preroll.clear();
+
+    setState(Listening);
+
+    if (fromTap || hadMusic) {
+        // Có nhạc vừa bị pause hoặc chạm tay → phát tiếng chime và chờ echo tắt 180 ms
+        playChime();
+        m_settling = true;
+        m_wakeSettleTimer.start(kWakeSettleMs);
+    } else {
+        // Wake-word lúc yên tĩnh → mở VAD ngay để không cắt câu "Hey Sory, bật đèn"
+        m_settling = false;
+        m_calibFrames = 0;
+        m_listenTimeoutTimer.start(kCommandTimeoutMs);
+    }
+}
+
+void AIAssistantController::playChime()
+{
+    const QAudioDevice dev = QMediaDevices::defaultAudioOutput();
+    if (dev.isNull())
+        return;
+
+    constexpr int kMs = 75;
+    constexpr int kSamples = kSampleRate * kMs / 1000;
+    constexpr double kPi = 3.14159265358979323846;
+
+    QByteArray pcm;
+    pcm.resize(kSamples * 2);
+    auto *out = reinterpret_cast<int16_t *>(pcm.data());
+    double phase = 0.0;
+    for (int i = 0; i < kSamples; ++i) {
+        const double t = double(i) / double(kSamples);
+        const double freq = (t < 0.45) ? 880.0 : 1320.0;
+        phase += 2.0 * kPi * freq / double(kSampleRate);
+        const double env = std::min(1.0, std::min(t / 0.08, (1.0 - t) / 0.25));
+        out[i] = static_cast<int16_t>(std::sin(phase) * env * 0.22 * 32767.0);
+    }
+
+    auto *sink = new QAudioSink(dev, m_format, this);
+    sink->setBufferSize(pcm.size() + 1024);
+    if (QIODevice *io = sink->start())
+        io->write(pcm);
+
+    QTimer::singleShot(140, sink, [sink] {
+        sink->stop();
+        sink->deleteLater();
+    });
+}
+
 void AIAssistantController::pressToTalk()
 {
     if (!m_client->isConnected()) {
         setError(QStringLiteral("Chưa kết nối server"));
         return;
     }
-    // Chỉ cho ghi khi đang rảnh hoặc đang nghe tự động
-    if (m_state != Idle && m_state != Listening)
+    if (m_state != Idle && m_state != Standby && m_state != Listening)
         return;
 
     if (!m_source && !startMic())
         return;
+
+    m_listenTimeoutTimer.stop();
+    m_wakeSettleTimer.stop();
+    m_settling = false;
+    beginVoiceSession();
 
     m_manual = true;
     m_preroll.clear();
@@ -231,12 +456,88 @@ void AIAssistantController::releaseToTalk()
         return;
     m_manual = false;
     if (m_state == Recording)
-        endUtterance();          // → Thinking, ngừng gửi, server tự xử lý sau 0.8 s
+        endUtterance();          // → Thinking
     if (!m_wantListening)
-        stopMic();               // không ở chế độ auto thì tắt mic luôn
+        stopMic();
     qInfo() << "[AI] Push-to-talk: released";
 }
 
+// ── Wake-word UDP IPC ─────────────────────────────────────────────
+void AIAssistantController::onWakePingTimer()
+{
+    m_wakeSock.writeDatagram(QByteArrayLiteral("PING"), QHostAddress::LocalHost, m_wakePort);
+    if (m_wakeWordReady && (!m_lastWakePong.isValid() || m_lastWakePong.elapsed() > kWakePongTimeoutMs))
+        setWakeWordReady(false);
+}
+
+void AIAssistantController::onWakeDatagram()
+{
+    while (m_wakeSock.hasPendingDatagrams()) {
+        QByteArray buf;
+        buf.resize(static_cast<int>(m_wakeSock.pendingDatagramSize()));
+        m_wakeSock.readDatagram(buf.data(), buf.size());
+
+        QJsonParseError err;
+        const QJsonDocument doc = QJsonDocument::fromJson(buf, &err);
+        if (err.error != QJsonParseError::NoError || !doc.isObject())
+            continue;
+
+        const QJsonObject obj = doc.object();
+        const QString ev = obj.value(QStringLiteral("event")).toString();
+
+        if (ev == QLatin1String("pong")) {
+            m_lastWakePong.restart();
+            setWakeWordReady(true);
+        } else if (ev == QLatin1String("wake")) {
+            m_lastWakePong.restart();
+            setWakeWordReady(true);
+            if (m_state == Standby && m_wakeWordEnabled && m_client->isConnected()) {
+                qInfo() << "[AI] Wake-word triggered:" << obj.value(QStringLiteral("keyword")).toString();
+                activateFromWakeWord(false);
+            }
+        }
+    }
+}
+
+void AIAssistantController::onWakeSettleTimeout()
+{
+    if (m_state != Listening)
+        return;
+    m_settling = false;
+    m_calibFrames = 5;
+    m_voiceRun = 0;
+    m_listenTimeoutTimer.start(kCommandTimeoutMs);
+}
+
+void AIAssistantController::onListenTimeout()
+{
+    if (m_state != Listening)
+        return;
+    qInfo() << "[AI] Listen window timed out";
+    resetVad();
+    endVoiceSession();
+    updateIdleState();
+}
+
+void AIAssistantController::onAudioInputsChanged()
+{
+    if (!m_wantListening || !m_client->isConnected())
+        return;
+    if (m_state == Recording || m_state == Thinking || m_state == Speaking)
+        return;
+
+    const QAudioDevice dev = QMediaDevices::defaultAudioInput();
+    if (dev.isNull())
+        return;
+
+    const bool nowAec = dev.description().contains(QStringLiteral("Echo-Cancel"), Qt::CaseInsensitive);
+    if (!m_source || (nowAec && !m_usingAecMic)) {
+        qInfo() << "[AI] Audio input updated -> restarting mic on" << dev.description();
+        stopMic();
+        if (startMic())
+            updateIdleState();
+    }
+}
 
 // ── Client events ─────────────────────────────────────────────────
 void AIAssistantController::onClientConnectedChanged(bool connected)
@@ -251,15 +552,16 @@ void AIAssistantController::onClientConnectedChanged(bool connected)
             emit listeningChanged();
         }
     } else {
-        // Mất kết nối: session phía server đã mất (mode/history reset)
         abortPlayback();
         resetVad();
         m_thinkingTimer.stop();
         m_tailTimer.stop();
+        m_wakeSettleTimer.stop();
+        m_listenTimeoutTimer.stop();
+        endVoiceSession();
         m_mode = QStringLiteral("normal");
         m_pendingMusic.clear();
         emit modeChanged();
-
     }
     updateIdleState();
 }
@@ -280,6 +582,7 @@ void AIAssistantController::onThinkingTimeout()
 {
     setError(QStringLiteral("Server không phản hồi"));
     resetVad();
+    endVoiceSession();
     updateIdleState();
 }
 
@@ -301,6 +604,7 @@ bool AIAssistantController::startMic()
         return false;
     }
 
+    m_usingAecMic = dev.description().contains(QStringLiteral("Echo-Cancel"), Qt::CaseInsensitive);
     m_source = std::make_unique<QAudioSource>(dev, m_format);
     m_micIo = m_source->start();
     if (!m_micIo) {
@@ -313,7 +617,7 @@ bool AIAssistantController::startMic()
     m_hpX1 = m_hpX2 = m_hpY1 = m_hpY2 = 0.0;
     m_calibFrames = kCalibFrames;
     resetVad();
-    qInfo() << "[AI] Mic started:" << dev.description();
+    qInfo() << "[AI] Mic started:" << dev.description() << "| AEC=" << m_usingAecMic;
     return true;
 }
 
@@ -328,11 +632,13 @@ void AIAssistantController::stopMic()
     m_micIo = nullptr;
     m_micBuf.clear();
     m_hpX1 = m_hpX2 = m_hpY1 = m_hpY2 = 0.0;
+    m_usingAecMic = false;
 }
 
 void AIAssistantController::resetVad()
 {
     m_manual = false;
+    m_settling = false;
     m_preroll.clear();
     m_micBuf.clear();
     m_voiceRun = m_hangover = m_utterFrames = 0;
@@ -366,8 +672,13 @@ void AIAssistantController::processFrame(const QByteArray &frame)
     m_level = std::max(lvl, m_level * 0.85);
     emit levelChanged();
 
-    // Chỉ xử lý khi đang Listening/Recording. Các state khác: bỏ frame
-    // (tránh thu lại tiếng loa và tránh gửi lên server khi chưa tới lượt).
+    // Chế độ Standby: chỉ đẩy frame xuống daemon wake-word cục bộ, KHÔNG gửi lên server
+    if (m_state == Standby) {
+        m_wakeSock.writeDatagram(frame, QHostAddress::LocalHost, m_wakePort);
+        return;
+    }
+
+    // Chỉ xử lý tiếp khi đang Listening/Recording
     if (m_state != Listening && m_state != Recording)
         return;
 
@@ -382,7 +693,6 @@ void AIAssistantController::processFrame(const QByteArray &frame)
     qreal startThr = std::max(m_vadThreshold, m_noiseFloor * 2.5);
     qreal stopThr  = std::max(m_vadThreshold * 0.7, m_noiseFloor * 1.8);
     if (m_musicPlaying) {
-        // Chỉ học mức nhạc ở trạng thái Listening (khi Recording thì đóng băng)
         if (m_state == Listening)
             m_musicFloor = (m_musicFloor == 0.0) ? rms : 0.98 * m_musicFloor + 0.02 * rms;
         const qreal musicThr = m_musicFloor * kMusicVoiceRatio;
@@ -390,17 +700,18 @@ void AIAssistantController::processFrame(const QByteArray &frame)
         stopThr  = std::max(stopThr, musicThr);
     }
 
-    // Log mỗi giây để thấy mic đang ở mức nào
     if (m_state == Listening && (++m_dbgFrames % 50) == 0)
         qInfo().nospace() << "[AI] rms=" << rms << " thr=" << startThr
                           << " floor=" << m_noiseFloor << " music=" << m_musicFloor;
 
     if (m_state == Listening) {
+        if (m_settling)
+            return;
+
         m_preroll.append(frame);
         if (m_preroll.size() > kPrerollFrames)
             m_preroll.removeFirst();
 
-        // 300 ms đầu khi mới bật mic: đo thẳng nhiễu nền để tránh kẹt VAD
         if (m_calibFrames > 0) {
             const qreal clamped = std::min<qreal>(0.05, rms);
             m_noiseFloor = (m_calibFrames == kCalibFrames)
@@ -411,22 +722,24 @@ void AIAssistantController::processFrame(const QByteArray &frame)
             return;
         }
 
-        if (m_musicWarmup > 0) {          // nhạc vừa bắt đầu: chưa tin được ngưỡng
+        if (m_musicWarmup > 0) {
             --m_musicWarmup;
             m_voiceRun = 0;
             return;
         }
 
-        // Đang có nhạc: không tự bắt đầu thu, chỉ nhận nhấn-giữ-để-nói
-        if (m_musicPlaying && !m_autoListenWhileMusic) {
+        // Nếu không ở phiên wake/tap mà đang phát nhạc thì không tự bắt đầu thu
+        if (m_musicPlaying && !m_autoListenWhileMusic && !m_voiceSessionActive) {
             m_voiceRun = 0;
             return;
         }
 
         const int need = m_musicPlaying ? kMusicStartFrames : kStartFrames;
         if (rms > startThr) {
-            if (++m_voiceRun >= need)
+            if (++m_voiceRun >= need) {
+                m_listenTimeoutTimer.stop();
                 beginUtterance();
+            }
         } else {
             m_voiceRun = 0;
             m_noiseFloor = std::min<qreal>(0.05, 0.96 * m_noiseFloor + 0.04 * rms);
@@ -446,7 +759,6 @@ void AIAssistantController::processFrame(const QByteArray &frame)
         return;
     }
     if (m_utterFrames >= kMaxUtterFrames) {
-        // Nếu chạm trần 15 s (nhiễu nền tăng đột ngột), nâng noiseFloor để tự phục hồi
         m_noiseFloor = std::min<qreal>(0.05, std::max(m_noiseFloor, m_recMinRms));
         endUtterance();
     }
@@ -458,7 +770,6 @@ void AIAssistantController::beginUtterance()
     m_hangover    = kHangoverFrames;
     m_utterFrames = 0;
     m_recMinRms   = 1.0;
-    // Gửi preroll (đã gồm các frame vừa phát hiện giọng) để không mất âm đầu
     for (const QByteArray &f : std::as_const(m_preroll)) {
         m_client->sendAudio(f);
         ++m_utterFrames;
@@ -472,7 +783,6 @@ void AIAssistantController::endUtterance()
     qInfo() << "[AI] Utterance end," << m_utterFrames * kFrameMs << "ms";
     m_voiceRun = m_hangover = m_utterFrames = 0;
     m_preroll.clear();
-    // Báo server chốt câu ngay (không phải chờ thêm SILENCE_TIMEOUT_S = 0.8 s)
     m_client->sendJson({{QStringLiteral("type"), QStringLiteral("utterance_end")}});
     setState(Thinking);
     m_thinkingTimer.start();
@@ -505,7 +815,6 @@ void AIAssistantController::onReplyFinished()
 {
     m_thinkingTimer.stop();
     m_replyEnded = true;
-    // Không có audio nào (câu bị skip/STT rỗng) → quay lại nghe ngay
     if (!m_sinkIo && m_playQueue.isEmpty()) {
         finishPlayback();
         return;
@@ -524,8 +833,6 @@ void AIAssistantController::ensureSink()
         setError(QStringLiteral("Không tìm thấy loa"));
         return;
     }
-    // GIẢ ĐỊNH: PCM TTS của server là 16 kHz mono Int16 (giống ESP32 phát).
-    // Nếu TTS trả sample rate khác, sửa m_format cho sink tại đây.
     m_sink = std::make_unique<QAudioSink>(dev, m_format);
     m_sink->setBufferSize(kSampleRate * 2 * 2);   // 2 giây
     m_sinkIo = m_sink->start();
@@ -544,10 +851,9 @@ void AIAssistantController::pumpPlayback()
         return;
     }
 
-    // Đẩy dữ liệu vào sink theo dung lượng còn trống (tránh mất dữ liệu)
     if (!m_playQueue.isEmpty()) {
         qint64 n = std::min<qint64>(m_sink->bytesFree(), m_playQueue.size());
-        n &= ~qint64(1);   // giữ căn chỉnh 16-bit
+        n &= ~qint64(1);
         if (n > 0) {
             const qint64 w = m_sinkIo->write(m_playQueue.constData(), n);
             if (w > 0) {
@@ -561,7 +867,6 @@ void AIAssistantController::pumpPlayback()
     if (!m_replyEnded)
         return;
 
-    // Đã ghi hết + server đã báo kết thúc → chờ sink phát xong
     const qint64 targetUs  = (m_playTotalBytes / kBytesPerMs) * 1000;
     const bool playedAll   = m_sink->processedUSecs() >= targetUs - 40000;
     const bool idleFallback = m_sink->state() == QAudio::IdleState
@@ -581,7 +886,6 @@ void AIAssistantController::finishPlayback()
     m_playQueue.clear();
     m_playTotalBytes = 0;
     m_replyEnded = false;
-    // Đợi một chút cho tiếng vang tắt rồi mới mở lại mic
     m_tailTimer.start();
 }
 
@@ -601,13 +905,33 @@ void AIAssistantController::abortPlayback()
 void AIAssistantController::onTailFinished()
 {
     resetVad();
+    flushMusicCommands();      // Thực thi lệnh nhạc trước khi quyết định resume nhạc
+
+    if (!m_client->isConnected()) {
+        updateIdleState();
+        return;
+    }
+
+    if (useWakeWord()) {
+        if (m_pausedMusicHint) {
+            // Đang nghe nhạc trước đó → phát tiếp ngay, quay về Standby chờ "Hey Sory"
+            endVoiceSession();
+            updateIdleState();
+        } else {
+            // Không có nhạc → mở cửa sổ hội thoại liên tiếp 9 s (không cần gọi lại "Hey Sory")
+            m_calibFrames = 5;
+            setState(Listening);
+            m_listenTimeoutTimer.start(kFollowUpTimeoutMs);
+        }
+        return;
+    }
+
+    endVoiceSession();
     updateIdleState();
-    flushMusicCommands();      // AI nói xong rồi mới bật/chuyển nhạc
 }
+
 QByteArray AIAssistantController::preprocessFrame(QByteArray frame)
 {
-    // 2nd-order Butterworth high-pass @ 80 Hz, fs = 16000 Hz, Q = 1/sqrt(2)
-    // Loại bỏ nhiễu rền tần số thấp (~11 Hz / 50 Hz) của USB mic mà vẫn giữ âm trầm giọng nói
     struct HpCoeffs {
         double b0, b1, b2, a1, a2;
         HpCoeffs() {
@@ -628,7 +952,7 @@ QByteArray AIAssistantController::preprocessFrame(QByteArray frame)
 
     auto *s = reinterpret_cast<int16_t *>(frame.data());
     const int n = frame.size() / 2;
-    const double gain = double(m_inputGain);
+    const double gain = m_usingAecMic ? kAecMicGain : double(m_inputGain);
     for (int i = 0; i < n; ++i) {
         const double x = double(s[i]);
         const double y = c.b0 * x + c.b1 * m_hpX1 + c.b2 * m_hpX2
@@ -642,11 +966,11 @@ QByteArray AIAssistantController::preprocessFrame(QByteArray frame)
     }
     return frame;
 }
+
 void AIAssistantController::onMusicCommand(const QVariantMap &cmd)
 {
     const QString a = cmd.value(QStringLiteral("action")).toString();
     const bool now = cmd.value(QStringLiteral("now")).toBool();
-    // Server không đọc TTS (now) hoặc dừng nhạc/âm lượng: chạy ngay. Còn lại đợi AI nói xong.
     if (now || a == QLatin1String("pause") || a == QLatin1String("volume")) {
         emit musicCommand(cmd);
         return;
@@ -671,13 +995,13 @@ void AIAssistantController::setMusicPlaying(bool playing)
     m_voiceRun     = 0;
     qInfo() << "[AI] music playing =" << playing;
 }
+
 void AIAssistantController::setNavigationState(NavigationState *nav)
 {
     m_nav = nav;
     if (!m_nav)
         return;
 
-    // IVI → server: báo kết quả tìm được để server đọc TTS
     connect(m_nav, &NavigationState::voiceReport, this, [this](const QVariantMap &info) {
         QJsonObject o = QJsonObject::fromVariantMap(info);
         o[QStringLiteral("type")] = QStringLiteral("nav_report");

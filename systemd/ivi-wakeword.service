@@ -1,0 +1,16 @@
+[Unit]
+Description=IVI Offline Wake-Word Service (sherpa-onnx KWS)
+After=pipewire.service network.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/share/ivi-wakeword/venv/bin/python %h/.local/share/ivi-wakeword/wakeword_service.py
+Restart=always
+RestartSec=2
+Environment=PYTHONUNBUFFERED=1
+Environment=WAKE_SCORE=1.5
+Environment=WAKE_THRESHOLD=0.25
+Environment=WAKE_THREADS=2
+
+[Install]
+WantedBy=default.target

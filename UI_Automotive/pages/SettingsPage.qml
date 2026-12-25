@@ -851,36 +851,16 @@ Item {
                 height: 8
                 radius: 4
                 anchors.verticalCenter: parent.verticalCenter
-                color: serverConfig.testing
-                       ? "#00AFC0"
-                       : serverConfig.testStatus === "ok"
-                         ? "#10B981"
-                         : serverConfig.testStatus === "fail"
-                           ? "#EF4444"
-                           : serverConfig.serverOnline
-                             ? "#10B981"
-                             : "#F59E0B"
+                color: serverConfig.serverOnline ? "#10B981" : "#F59E0B"
             }
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 font.pixelSize: 12
                 font.weight: Font.Medium
-                color: serverConfig.testing
-                       ? "#00AFC0"
-                       : serverConfig.testStatus === "ok"
-                         ? "#10B981"
-                         : serverConfig.testStatus === "fail"
-                           ? "#EF4444"
-                           : Theme.mpTextSecondary
+                color: serverConfig.serverOnline ? "#10B981" : Theme.mpTextSecondary
                 text: {
                     var suffix = serverConfig.envOverridden ? " (ENV)" : ""
-                    if (serverConfig.testing)
-                        return qsTr("Testing...") + suffix
-                    if (serverConfig.testStatus === "ok")
-                        return qsTr("OK (%1 ms)").arg(serverConfig.testLatencyMs) + suffix
-                    if (serverConfig.testStatus === "fail")
-                        return qsTr("Fail: %1").arg(serverConfig.testMessage) + suffix
                     var base = serverConfig.serverOnline ? qsTr("Connected") : qsTr("Offline")
                     if (serverConfig.saveWarning !== "")
                         base += " • " + serverConfig.saveWarning
@@ -901,7 +881,7 @@ Item {
 
             Rectangle {
                 id: serverInputBox
-                width: 470
+                width: 644
                 height: 36
                 radius: 10
                 color: Theme.mpGlassFill
@@ -955,50 +935,6 @@ Item {
                 onClicked: {
                     serverInput.focus = false
                     serverConfig.setServerUrl(serverInput.text)
-                }
-            }
-
-            Item {
-                id: testBtn
-                width: 162
-                height: 36
-                opacity: serverConfig.testing ? 0.6 : 1.0
-                scale: testMouse.pressed ? 0.96 : 1.0
-                Behavior on scale { NumberAnimation { duration: 90 } }
-
-                Rectangle {
-                    anchors.fill: parent
-                    radius: 8
-                    border.width: 1
-                    border.color: Qt.rgba(1, 1, 1, 0.25)
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: "#4FA3FF" }
-                        GradientStop { position: 1.0; color: "#1F63E8" }
-                    }
-                }
-
-                Text {
-                    anchors.centerIn: parent
-                    text: {
-                        languageRevision
-                        return serverConfig.testing
-                               ? qsTr("Testing...")
-                               : qsTr("Test Connection")
-                    }
-                    color: "#FFFFFF"
-                    font.pixelSize: 12
-                    font.weight: Font.Medium
-                }
-
-                MouseArea {
-                    id: testMouse
-                    anchors.fill: parent
-                    enabled: !serverConfig.testing
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        serverInput.focus = false
-                        serverConfig.testConnection(serverInput.text)
-                    }
                 }
             }
         }

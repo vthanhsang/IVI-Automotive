@@ -7,6 +7,12 @@ Item {
     anchors.fill: parent
     clip: true
 
+    property int languageRevision: 0
+    Connections {
+        target: typeof languageManager !== "undefined" ? languageManager : null
+        function onLanguageChanged() { aipage.languageRevision++ }
+    }
+
     // màu quầng sáng nền: xanh nhạt khi idle, đổi theo trạng thái khi hoạt động
     property color glowColor: main.aiState === "idle" ? Theme.mpAccent : main.stateColor
     Behavior on glowColor { ColorAnimation { duration: 300 } }
@@ -191,12 +197,12 @@ Item {
         Row {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 12
+            spacing: 8
 
             // trạng thái kết nối + state + mode
             Rectangle {
                 height: 32
-                width: statusRow.width + 28
+                width: statusRow.width + 22
                 radius: 16
                 anchors.verticalCenter: parent.verticalCenter
                 color: Theme.mpGlassFill
@@ -206,17 +212,17 @@ Item {
                 Row {
                     id: statusRow
                     anchors.centerIn: parent
-                    spacing: 8
+                    spacing: 6
 
                     Rectangle {
-                        width: 10; height: 10; radius: 5
+                        width: 9; height: 9; radius: 4.5
                         anchors.verticalCenter: parent.verticalCenter
                         color: aiAssistant.connected ? "#22C55E" : "#EF4444"
                     }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         color: Theme.mpTextSecondary
-                        font.pixelSize: 12
+                        font.pixelSize: 11
                         text: main.stateLabel + "  |  " + aiAssistant.mode
                     }
                 }
@@ -228,16 +234,16 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
 
                 Repeater {
-                    model: 12
+                    model: 10
 
                     Rectangle {
-                        readonly property bool lit: aiAssistant.level > index / 12
+                        readonly property bool lit: aiAssistant.level > index / 10
 
                         width: 4
                         height: 14
                         radius: 2
                         anchors.verticalCenter: parent.verticalCenter
-                        color: lit ? (index / 12 > 0.6 ? "#EF4444" : "#22C55E")
+                        color: lit ? (index / 10 > 0.6 ? "#EF4444" : "#22C55E")
                                    : Theme.mpTrack
                     }
                 }
@@ -245,34 +251,51 @@ Item {
 
             // Kết nối / kết nối lại
             PillButton {
-                width: 100
+                width: 84
                 anchors.verticalCenter: parent.verticalCenter
-                text: aiAssistant.connected ? qsTr("Connected") : qsTr("Connect")
+                text: { aipage.languageRevision; return aiAssistant.connected ? qsTr("Connected") : qsTr("Connect") }
                 active: !aiAssistant.connected
                 tint: Theme.mpAccent
                 onClicked: if (!aiAssistant.connected) aiAssistant.connectToServer()
             }
 
+            // Wake-word "Hey Sory"
+            PillButton {
+                width: 86
+                anchors.verticalCenter: parent.verticalCenter
+                text: { aipage.languageRevision; return aiAssistant.wakeWordEnabled ? qsTr("Wake: ON") : qsTr("Wake: OFF") }
+                active: aiAssistant.wakeWordEnabled
+                tint: aiAssistant.wakeWordReady ? "#22C55E" : "#F59E0B"
+                onClicked: aiAssistant.toggleWakeWord()
+            }
+
             // Auto listen (VAD)
             PillButton {
-                width: 100
+                width: 80
                 anchors.verticalCenter: parent.verticalCenter
-                text: aiAssistant.listening ? qsTr("Auto: ON") : qsTr("Auto: OFF")
+                text: { aipage.languageRevision; return aiAssistant.listening ? qsTr("Auto: ON") : qsTr("Auto: OFF") }
                 active: aiAssistant.listening
                 tint: "#22C55E"
                 onClicked: aiAssistant.toggleListening()
             }
 
-            // Hold to talk
+            // Tap to talk (1 chạm)
             PillButton {
-                width: 110
+                width: 96
                 anchors.verticalCenter: parent.verticalCenter
-                text: aiAssistant.stateName === "recording"
-                      ? qsTr("Recording...") : qsTr("Hold to talk")
+                text: {
+                    aipage.languageRevision
+                    if (aiAssistant.stateName === "recording")
+                        return qsTr("Stop")
+                    if (aiAssistant.stateName === "listening")
+                        return qsTr("Listening...")
+                    return qsTr("Tap to talk")
+                }
                 active: true
-                tint: aiAssistant.stateName === "recording" ? "#EF4444" : Theme.mpAccent
-                onDown: aiAssistant.pressToTalk()
-                onUp: aiAssistant.releaseToTalk()
+                tint: aiAssistant.stateName === "recording" ? "#EF4444"
+                    : aiAssistant.stateName === "listening" ? "#22C55E"
+                    : Theme.mpAccent
+                onClicked: aiAssistant.triggerVoiceCommand()
             }
         }
     }
@@ -320,9 +343,11 @@ Item {
                                            : aiState === "thinking"  ? "#F59E0B"
                                            : "#4A4E63"
         readonly property string stateLabel: {
+            aipage.languageRevision
             switch (aiAssistant.stateName) {
             case "disconnected": return qsTr("Offline")
             case "idle":         return qsTr("Ready")
+            case "standby":      return qsTr("Say \"Hey Sory\"")
             case "listening":    return qsTr("Listening")
             case "recording":    return qsTr("Recording...")
             case "thinking":     return qsTr("Thinking...")
@@ -677,7 +702,12 @@ Item {
 
             Text {
                 id: subtitle
-                text: qsTr("Automotive AI / Ready to assist")
+                text: {
+                    aipage.languageRevision
+                    if (aiAssistant.stateName === "standby" && aiAssistant.wakeWordEnabled && aiAssistant.wakeWordReady)
+                        return qsTr("Say \"Hey Sory\" or tap mic")
+                    return qsTr("Automotive AI / Ready to assist")
+                }
                 font.pixelSize: 13
                 color: Theme.mpTextSecondary
                 anchors.horizontalCenter: parent.horizontalCenter

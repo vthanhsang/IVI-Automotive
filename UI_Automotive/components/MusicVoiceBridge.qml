@@ -6,9 +6,10 @@ Item {
 
     property var assistant: null          // AIAssistantController
 
-    // Hạ nhạc khi bạn đang nói / AI đang trả lời
+    // Hạ nhạc khi bạn đang nói / AI đang trả lời (fallback nếu nhạc vẫn đang phát)
     readonly property real duckFactor: 0.15
     property real _savedVolume: -1
+    property bool _pausedByVoice: false
 
     function duck(on) {
         if (on) {
@@ -42,6 +43,7 @@ Item {
     function execute(cmd) {
         switch (cmd.action) {
         case "play":
+            bridge._pausedByVoice = false
             if (!musicController.playing) {
                 if (musicController.duration > 0)
                     musicController.togglePlay()
@@ -50,19 +52,24 @@ Item {
             }
             break
         case "pause":
+            bridge._pausedByVoice = false
             if (musicController.playing) musicController.togglePlay()
             break
         case "next":
+            bridge._pausedByVoice = false
             musicController.next()
             break
         case "previous":
+            bridge._pausedByVoice = false
             musicController.previous()
             break
         case "replay":
+            bridge._pausedByVoice = false
             musicController.seek(0)
             if (!musicController.playing) musicController.togglePlay()
             break
         case "play_track":
+            bridge._pausedByVoice = false
             if (cmd.index >= 0 && cmd.index < musicController.tracks.length)
                 musicController.playIndex(cmd.index)
             break
@@ -97,9 +104,25 @@ Item {
         function onConnectedChanged() {
             if (bridge.assistant.connected) bridge.pushState()
         }
+        function onVoiceSessionStarted() {
+            if (musicController.playing) {
+                bridge._pausedByVoice = true
+                musicController.pause()
+                debounce.stop()
+                bridge.pushState()
+            }
+        }
+        function onVoiceSessionEnded() {
+            if (bridge._pausedByVoice) {
+                bridge._pausedByVoice = false
+                musicController.play()
+                debounce.restart()
+            }
+        }
         function onStateChanged() {
             var s = bridge.assistant.stateName
-            bridge.duck(s === "recording" || s === "thinking" || s === "speaking")
+            if (!bridge._pausedByVoice)
+                bridge.duck(s === "recording" || s === "thinking" || s === "speaking")
         }
     }
 

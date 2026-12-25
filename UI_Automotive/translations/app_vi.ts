@@ -795,4 +795,47 @@
         <translation>Chếch trái</translation>
     </message>
 </context>
+<context>
+    <name>AiPage</name>
+    <message>
+        <source>Say &quot;Hey Sory&quot;</source>
+        <translation>Nói &quot;Hey Sory&quot;</translation>
+    </message>
+    <message>
+        <source>Say &quot;Hey Sory&quot; or tap mic</source>
+        <translation>Nói &quot;Hey Sory&quot; hoặc chạm mic</translation>
+    </message>
+    <message>
+        <source>Wake: ON</source>
+        <translation>Wake: BẬT</translation>
+    </message>
+    <message>
+        <source>Wake: OFF</source>
+        <translation>Wake: TẮT</translation>
+    </message>
+    <message>
+        <source>Tap to talk</source>
+        <translation>Chạm để nói</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Dừng</translation>
+    </message>
+    <message>
+        <source>Listening...</source>
+        <translation>Đang nghe...</translation>
+    </message>
+    <message>
+        <source>Recording...</source>
+        <translation>Đang thu...</translation>
+    </message>
+    <message>
+        <source>Thinking...</source>
+        <translation>Đang xử lý...</translation>
+    </message>
+    <message>
+        <source>Speaking...</source>
+        <translation>Đang trả lời...</translation>
+    </message>
+</context>
 </TS>

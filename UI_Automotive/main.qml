@@ -186,6 +186,14 @@ Window {
     }
 
 
+    // ── Floating Sory Bot Sidebar (cạnh phải ở giữa, hiện khi gọi Sory ngoài trang AI) ──
+    VoiceAssistantOverlay {
+        id: voiceOverlay
+        suppressed: mainRoot.showSplash
+                    || mainRoot.diagnosticMode
+                    || mainRoot.currentPage === "ai"
+    }
+
     // Vuốt từ mép trên xuống để thu nhỏ về Desktop hoặc thoát app
     TopExitBar {
         id: topExitBar
