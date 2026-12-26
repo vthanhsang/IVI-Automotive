@@ -8,9 +8,10 @@ ExecStart=%h/.local/share/ivi-wakeword/venv/bin/python %h/.local/share/ivi-wakew
 Restart=always
 RestartSec=2
 Environment=PYTHONUNBUFFERED=1
-Environment=WAKE_SCORE=1.5
-Environment=WAKE_THRESHOLD=0.25
-Environment=WAKE_THREADS=2
+Environment=WAKE_SCORE=2.6
+Environment=WAKE_THRESHOLD=0.13
+Environment=WAKE_GAIN=4.5
+Environment=WAKE_THREADS=1
 
 [Install]
 WantedBy=default.target

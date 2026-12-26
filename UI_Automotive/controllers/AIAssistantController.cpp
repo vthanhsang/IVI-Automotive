@@ -39,7 +39,8 @@ constexpr qint64 kBytesPerMs     = kSampleRate * 2 / 1000;         // 32
 constexpr qreal kMusicVoiceRatio = 2.2;
 constexpr int   kMusicStartFrames = 5;
 constexpr int   kMusicWarmupFrames = 75;
-constexpr qreal kAecMicGain      = 1.5;                            // PipeWire WebRTC đã có AGC sẵn
+constexpr qreal kAecStandbyGain  = 1.5;                            // khớp WAKE_GAIN=4.5x của daemon wake-word (tổng ~6.75x)
+constexpr qreal kAecSpeechGain   = 3.5;                            // tăng độ rõ giọng cho VAD & Whisper STT qua PipeWire AEC
 }
 
 AIAssistantController::AIAssistantController(QObject *parent)
@@ -536,6 +537,8 @@ void AIAssistantController::onAudioInputsChanged()
         stopMic();
         if (startMic())
             updateIdleState();
+        else
+            m_audioHotplugTimer.start(1500);
     }
 }
 
@@ -905,6 +908,19 @@ void AIAssistantController::abortPlayback()
 void AIAssistantController::onTailFinished()
 {
     resetVad();
+
+    // Kiểm tra xem có lệnh bật/chuyển nhạc sắp chạy không để tránh mở cửa sổ follow-up làm nhạc kẹt VAD
+    bool startingMusic = false;
+    for (const QVariant &v : std::as_const(m_pendingMusic)) {
+        const QString a = v.toMap().value(QStringLiteral("action")).toString();
+        if (a == QLatin1String("play") || a == QLatin1String("next")
+            || a == QLatin1String("previous") || a == QLatin1String("replay")
+            || a == QLatin1String("play_track")) {
+            startingMusic = true;
+            break;
+        }
+    }
+
     flushMusicCommands();      // Thực thi lệnh nhạc trước khi quyết định resume nhạc
 
     if (!m_client->isConnected()) {
@@ -913,8 +929,8 @@ void AIAssistantController::onTailFinished()
     }
 
     if (useWakeWord()) {
-        if (m_pausedMusicHint) {
-            // Đang nghe nhạc trước đó → phát tiếp ngay, quay về Standby chờ "Hey Sory"
+        if (m_pausedMusicHint || startingMusic || m_musicPlaying) {
+            // Đang/sắp phát nhạc → phát tiếp ngay, quay về Standby chờ "Hey Sory"
             endVoiceSession();
             updateIdleState();
         } else {
@@ -952,7 +968,9 @@ QByteArray AIAssistantController::preprocessFrame(QByteArray frame)
 
     auto *s = reinterpret_cast<int16_t *>(frame.data());
     const int n = frame.size() / 2;
-    const double gain = m_usingAecMic ? kAecMicGain : double(m_inputGain);
+    const double gain = m_usingAecMic
+                            ? ((m_state == Standby) ? double(kAecStandbyGain) : double(kAecSpeechGain))
+                            : double(m_inputGain);
     for (int i = 0; i < n; ++i) {
         const double x = double(s[i]);
         const double y = c.b0 * x + c.b1 * m_hpX1 + c.b2 * m_hpX2
@@ -994,6 +1012,13 @@ void AIAssistantController::setMusicPlaying(bool playing)
     m_musicWarmup  = playing ? kMusicWarmupFrames : 0;
     m_voiceRun     = 0;
     qInfo() << "[AI] music playing =" << playing;
+
+    // Nếu nhạc vừa bắt đầu trong lúc đang chờ follow-up Listening → chuyển ngay sang Standby chờ "Hey Sory"
+    if (playing && useWakeWord() && m_state == Listening && !m_settling) {
+        m_listenTimeoutTimer.stop();
+        endVoiceSession();
+        updateIdleState();
+    }
 }
 
 void AIAssistantController::setNavigationState(NavigationState *nav)

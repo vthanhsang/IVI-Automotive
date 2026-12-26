@@ -10,23 +10,38 @@ PW_CONF_DIR="${HOME}/.config/pipewire/pipewire.conf.d"
 PW_AEC_CONF="${PW_CONF_DIR}/10-echo-cancel.conf"
 SYSTEMD_USER_DIR="${HOME}/.config/systemd/user"
 
-MODEL_ARCHIVE_NAME="sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01-mobile"
+MODEL_ARCHIVE_NAME="sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01"
 MODEL_URL="https://github.com/k2-fsa/sherpa-onnx/releases/download/kws-models/${MODEL_ARCHIVE_NAME}.tar.bz2"
 
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 
-echo "[1/5] Cấu hình PipeWire WebRTC Echo Cancellation..."
+echo "[1/5] Cấu hình PipeWire WebRTC Echo Cancellation (monitor mode)..."
+# Ưu tiên loa analog 3.5mm (Built-in Audio Stereo / mailbox) làm đích phát & monitor reference
+PLAYBACK_TARGET="${IVI_AEC_PLAYBACK_TARGET:-}"
+if [[ -z "${PLAYBACK_TARGET}" ]] && command -v pw-cli >/dev/null 2>&1; then
+    PLAYBACK_TARGET="$(pw-cli ls Node 2>/dev/null | grep -oE 'alsa_output\.[^"]*mailbox[^"]*stereo[^"]*' | head -n 1 || true)"
+fi
+MONITOR_TARGET_LINE=""
+if [[ -n "${PLAYBACK_TARGET}" ]]; then
+    echo "  -> Loa 3.5mm (phát trực tiếp + monitor AEC): ${PLAYBACK_TARGET}"
+    MONITOR_TARGET_LINE="                target.object = \"${PLAYBACK_TARGET}\""
+fi
+
 mkdir -p "${PW_CONF_DIR}"
-cat > "${PW_AEC_CONF}" << 'EOF'
+cat > "${PW_AEC_CONF}" << EOF
 context.modules = [
     {
         name = libpipewire-module-echo-cancel
         args = {
             library.name = aec/libspa-aec-webrtc
-            monitor.mode = false
+            monitor.mode = true
+            node.latency = 960/48000
+            audio.rate = 48000
+            audio.channels = 1
+            audio.position = [ MONO ]
             aec.args = {
                 webrtc.gain_control = true
-                webrtc.noise_suppression = true
+                webrtc.noise_suppression = false
                 webrtc.extended_filter = true
                 webrtc.high_pass_filter = true
                 webrtc.voice_detection = false
@@ -34,20 +49,15 @@ context.modules = [
             capture.props = {
                 node.passive = true
             }
+            monitor.props = {
+                node.passive = true
+                stream.capture.sink = true
+${MONITOR_TARGET_LINE}
+            }
             source.props = {
                 node.name = "ivi.aec.source"
                 node.description = "IVI Echo-Cancel Mic"
                 priority.session = 2000
-                priority.driver = 2000
-            }
-            sink.props = {
-                node.name = "ivi.aec.sink"
-                node.description = "IVI Echo-Cancel Speaker"
-                priority.session = 2000
-                priority.driver = 2000
-            }
-            playback.props = {
-                node.passive = true
             }
         }
     }
@@ -57,6 +67,21 @@ EOF
 systemctl --user restart pipewire.service pipewire-pulse.service wireplumber.service || true
 sleep 2
 
+# Đặt loa 3.5mm làm mặc định (vol=0.90) và nâng gain mic USB trước WebRTC AEC (tránh mic quá nhỏ)
+if command -v wpctl >/dev/null 2>&1; then
+    SINK_ID="$(wpctl status 2>/dev/null | sed -n '/Sinks:/,/Sources:/p' | grep -E 'Built-in Audio Stereo' | grep -oE '[0-9]+' | head -n 1 || true)"
+    if [[ -n "${SINK_ID}" ]]; then
+        wpctl set-default "${SINK_ID}" || true
+        wpctl set-volume "${SINK_ID}" 0.90 || true
+        echo "  -> Đã đặt sink ${SINK_ID} (Built-in Audio Stereo) làm mặc định, vol=0.90"
+    fi
+    MIC_ID="$(wpctl status 2>/dev/null | sed -n '/Sources:/,/Filters:/p' | grep -E 'UACDemo|USB|Mono|Mic' | grep -oE '[0-9]+' | head -n 1 || true)"
+    if [[ -n "${MIC_ID}" ]]; then
+        wpctl set-volume "${MIC_ID}" 3.0 || true
+        echo "  -> Đã nâng gain mic nguồn ${MIC_ID} lên 3.0 (+9.5 dB trước AEC)"
+    fi
+fi
+
 echo "[2/5] Tạo venv và cài sherpa-onnx + numpy + sentencepiece..."
 mkdir -p "${APP_DIR}"
 if [[ ! -d "${VENV_DIR}" ]]; then
@@ -65,9 +90,11 @@ fi
 "${VENV_DIR}/bin/pip" install --upgrade pip
 "${VENV_DIR}/bin/pip" install --upgrade sherpa-onnx numpy sentencepiece
 
-echo "[3/5] Tải model sherpa-onnx KWS Zipformer GigaSpeech 3.3M (mobile)..."
+echo "[3/5] Tải model sherpa-onnx KWS Zipformer GigaSpeech 3.3M..."
 mkdir -p "${MODEL_ROOT}"
-if [[ ! -f "${MODEL_ROOT}/tokens.txt" ]]; then
+if [[ ! -f "${MODEL_ROOT}/tokens.txt" || -f "${MODEL_ROOT}/notes.md" ]]; then
+    # Xoá bản -mobile cũ (có notes.md, bị lỗi Reshape với sherpa-onnx 2.x) nếu đang tồn tại
+    rm -rf "${MODEL_ROOT:?}/"*
     TMP_DIR="$(mktemp -d)"
     trap 'rm -rf "${TMP_DIR}"' EXIT
     curl -fSL "${MODEL_URL}" -o "${TMP_DIR}/model.tar.bz2"
@@ -96,11 +123,15 @@ sp.load(str(bpe_path))
 phrases = [
     ("HEY SORY", "HEY_SORY"),
     ("HEY SORRY", "HEY_SORY"),
-    ("OK SORY", "HEY_SORY"),
-    ("OKAY SORY", "HEY_SORY"),
-    ("OK SORRY", "HEY_SORY"),
+    ("HEY SIR", "HEY_SORY"),
+    ("HEY SIRI", "HEY_SORY"),
     ("HI SORY", "HEY_SORY"),
     ("HI SORRY", "HEY_SORY"),
+    ("HI SIR", "HEY_SORY"),
+    ("HI SIRI", "HEY_SORY"),
+    ("OK SORY", "HEY_SORY"),
+    ("OKAY SORY", "HEY_SORY"),
+    ("OK SIR", "HEY_SORY"),
 ]
 
 lines = []
