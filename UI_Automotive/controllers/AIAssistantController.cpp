@@ -889,6 +889,20 @@ void AIAssistantController::finishPlayback()
     m_playQueue.clear();
     m_playTotalBytes = 0;
     m_replyEnded = false;
+
+    // Nếu sắp thực thi lệnh bật/chuyển nhạc thì đánh dấu trước khi flush
+    // để onTailFinished() quay về Standby ngay thay vì mở cửa sổ follow-up 9s
+    for (const QVariant &v : std::as_const(m_pendingMusic)) {
+        const QString a = v.toMap().value(QStringLiteral("action")).toString();
+        if (a == QLatin1String("play") || a == QLatin1String("next")
+            || a == QLatin1String("previous") || a == QLatin1String("replay")
+            || a == QLatin1String("play_track")) {
+            m_pausedMusicHint = true;
+            break;
+        }
+    }
+
+    flushMusicCommands();      // Chạy lệnh nhạc ngay khi TTS vừa dứt, không chờ thêm tail 300 ms
     m_tailTimer.start();
 }
 

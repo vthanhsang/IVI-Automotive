@@ -35,7 +35,7 @@ context.modules = [
         args = {
             library.name = aec/libspa-aec-webrtc
             monitor.mode = true
-            node.latency = 960/48000
+            node.latency = 1920/48000
             audio.rate = 48000
             audio.channels = 1
             audio.position = [ MONO ]
@@ -67,13 +67,13 @@ EOF
 systemctl --user restart pipewire.service pipewire-pulse.service wireplumber.service || true
 sleep 2
 
-# Đặt loa 3.5mm làm mặc định (vol=0.90) và nâng gain mic USB trước WebRTC AEC (tránh mic quá nhỏ)
+# Đặt loa 3.5mm làm mặc định (vol=0.78 <= 0 dB tránh clip) và nâng gain mic USB trước WebRTC AEC
 if command -v wpctl >/dev/null 2>&1; then
     SINK_ID="$(wpctl status 2>/dev/null | sed -n '/Sinks:/,/Sources:/p' | grep -E 'Built-in Audio Stereo' | grep -oE '[0-9]+' | head -n 1 || true)"
     if [[ -n "${SINK_ID}" ]]; then
         wpctl set-default "${SINK_ID}" || true
-        wpctl set-volume "${SINK_ID}" 0.90 || true
-        echo "  -> Đã đặt sink ${SINK_ID} (Built-in Audio Stereo) làm mặc định, vol=0.90"
+        wpctl set-volume "${SINK_ID}" 0.78 || true
+        echo "  -> Đã đặt sink ${SINK_ID} (Built-in Audio Stereo) làm mặc định, vol=0.78"
     fi
     MIC_ID="$(wpctl status 2>/dev/null | sed -n '/Sources:/,/Filters:/p' | grep -E 'UACDemo|USB|Mono|Mic' | grep -oE '[0-9]+' | head -n 1 || true)"
     if [[ -n "${MIC_ID}" ]]; then
